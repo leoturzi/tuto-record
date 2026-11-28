@@ -25,6 +25,8 @@ Related documents, each with one job:
 | [plans/](plans/)               | Plans and their progress notes                                      |
 | `**/README.md`                 | How the code in that folder works (see the rule above)              |
 
+Project skills live in [.claude/skills/](.claude/skills/README.md). Before writing a plan, run `/grill-with-docs` to settle its decisions.
+
 ## Change workflow
 
 Every change, however small (code, docs, config), goes through a branch and a pull request. Nothing is committed directly to `main`.

@@ -5,6 +5,7 @@ out
 .eslintcache
 *.log*
 firsttuto
-# Personal Claude settings and instructions
-.claude/
+# Personal Claude settings and instructions. The project's skills are shared.
+.claude/*
+!.claude/skills/
 CLAUDE.local.md
