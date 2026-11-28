@@ -5,5 +5,5 @@ LICENSE.md
 tsconfig.json
 tsconfig.*.json
 
-# Third-party skills, kept as published (see .claude/skills/README.md). Its README is ours.
+# Skills from mattpocock/skills, kept in their own formatting (see .claude/skills/README.md).
 .claude/skills/*/
