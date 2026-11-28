@@ -8,3 +8,12 @@
  */
 export const IS_MAC = process.platform === 'darwin'
 export const IS_WINDOWS = process.platform === 'win32'
+
+/**
+ * The Stop shortcut, as an Electron accelerator. macOS: Control+Option+Command+R. Windows: there
+ * is no Command key and the Windows key is reserved by the system, so Control+Alt+Shift+R. Both
+ * combinations are unlikely to clash with another app. (Elsewhere, only unit tests run: macOS's.)
+ */
+export const STOP_SHORTCUT_ACCELERATOR = IS_WINDOWS
+  ? 'Control+Alt+Shift+R'
+  : 'Control+Alt+Command+R'

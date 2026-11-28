@@ -1,32 +1,49 @@
 import { BrowserWindow, Menu, type WebContents } from 'electron'
 import type { CreateAction, RowAction } from '../shared/ipc'
+import { IS_MAC, IS_WINDOWS } from './platform'
 
 /**
- * The application menu, with **Settings… ⌘,**. It keeps the standard Edit menu: on macOS, ⌘C,
- * ⌘V, ⌘A and ⌘Z in text fields only work through the Edit menu's roles.
+ * The application menu, with **Settings…** (⌘, on macOS, Ctrl+, on Windows). Both platforms keep
+ * the standard Edit menu, so copy, paste, select all and undo work in text fields.
  */
 export function installMenu(openSettings: () => void): void {
-  const menu = Menu.buildFromTemplate([
-    {
-      role: 'appMenu',
-      submenu: [
-        { role: 'about' },
-        { type: 'separator' },
-        { label: 'Settings…', accelerator: 'CommandOrControl+,', click: openSettings },
-        { type: 'separator' },
-        { role: 'services' },
-        { type: 'separator' },
-        { role: 'hide' },
-        { role: 'hideOthers' },
-        { role: 'unhide' },
-        { type: 'separator' },
-        { role: 'quit' }
-      ]
-    },
-    { role: 'editMenu' },
-    { role: 'windowMenu' }
-  ])
-  Menu.setApplicationMenu(menu)
+  const settings = { label: 'Settings…', accelerator: 'CommandOrControl+,', click: openSettings }
+  let template: Electron.MenuItemConstructorOptions[] = []
+
+  if (IS_MAC) {
+    // macOS: apps have an app menu (About, Settings…, Hide, Quit), and ⌘C, ⌘V, ⌘A and ⌘Z in
+    // text fields only work through the Edit menu's roles.
+    template = [
+      {
+        role: 'appMenu',
+        submenu: [
+          { role: 'about' },
+          { type: 'separator' },
+          settings,
+          { type: 'separator' },
+          { role: 'services' },
+          { type: 'separator' },
+          { role: 'hide' },
+          { role: 'hideOthers' },
+          { role: 'unhide' },
+          { type: 'separator' },
+          { role: 'quit' }
+        ]
+      },
+      { role: 'editMenu' },
+      { role: 'windowMenu' }
+    ]
+  }
+  if (IS_WINDOWS) {
+    // Windows: there is no app menu, and the `appMenu`, `services` and `hide` roles exist only
+    // on macOS, so Settings… and Quit go in a File menu. The menu bar stays hidden until Alt is
+    // pressed (`autoHideMenuBar` in windows.ts).
+    template = [
+      { label: 'File', submenu: [settings, { type: 'separator' }, { role: 'quit' }] },
+      { role: 'editMenu' }
+    ]
+  }
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
 }
 
 /** One choice in a popup menu; `null` draws a separator. */
