@@ -158,7 +158,7 @@ describe('create', () => {
     await put('notes')
     expect((await service.createProject('python')).error).toMatch(/already used/)
     expect((await service.createProject('NOTES')).error).toMatch(/already used/)
-    expect((await service.createProject('a/b')).error).toMatch(/\/ or :/)
+    expect((await service.createProject('a/b')).error).toMatch(/can't contain/)
     expect((await service.createItem(['Python'], 'group', 'setup')).error).toMatch(/already used/)
   })
 

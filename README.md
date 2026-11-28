@@ -66,7 +66,7 @@ The sidebar on the left lists your Projects, newest first. Inside each one, Grou
 - **Move:** drag a Tutorial or Group onto a Project or Group, in the same Project or another one. A Group moves with everything inside it. If something there already has that name, the move is refused and the window says why. To undo a move, drag it back.
 - **Rename or delete:** hover a row and press **⋯**, then **Rename** or **Move to Trash**. Moving a Project or Group to the Trash takes everything inside it. The app asks first, and you can get everything back from the Trash.
 
-Names can't contain `/` or `:`, can't start with a dot, and must be different from the other names next to them (ignoring upper and lower case). The field says what is wrong as you type.
+Names can't contain `< > : " / \ | ? *`, can't start or end with a dot, can't be a name Windows reserves (`CON`, `NUL`, `COM1`, `LPT1` and a few more), and must be different from the other names next to them (ignoring upper and lower case). The field says what is wrong as you type. The same rules apply on a Mac and on Windows, so a Projects folder you keep in Dropbox or OneDrive opens on both. Folders that already exist keep working whatever their name.
 
 ### Record
 

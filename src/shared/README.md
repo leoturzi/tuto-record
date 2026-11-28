@@ -2,12 +2,12 @@
 
 Code that the main process, the preload script and the renderer all import. Because three differently sandboxed environments import it, it must stay free of runtime dependencies: no `electron`, no Node modules, no DOM, no imports outside this folder (`ipc.ts` imports the `ItemPath` type from `paths.ts`). Types, constants and small pure functions only.
 
-| File                     | What it holds                                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------------------------------- |
-| [`ipc.ts`](ipc.ts)       | The IPC contract: channel names, payload types and the `TutoApi` interface that describes `window.api`. |
-| [`paths.ts`](paths.ts)   | `ItemPath` and helpers: how Projects, Groups and Tutorials are addressed.                               |
-| [`names.ts`](names.ts)   | `validateName` and `checkNameCharacters`: the rules for Project and Tutorial names.                     |
-| [`images.ts`](images.ts) | `IMAGE_EXTENSIONS` and `isImageFile`: which files in a Tutorial folder count as images.                 |
+| File                     | What it holds                                                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| [`ipc.ts`](ipc.ts)       | The IPC contract: channel names, payload types and the `TutoApi` interface that describes `window.api`.                   |
+| [`paths.ts`](paths.ts)   | `ItemPath` and helpers: how Projects, Groups and Tutorials are addressed.                                                 |
+| [`names.ts`](names.ts)   | `validateName` and `checkNameCharacters`: the rules for Project, Group and Tutorial names, the same on macOS and Windows. |
+| [`images.ts`](images.ts) | `IMAGE_EXTENSIONS` and `isImageFile`: which files in a Tutorial folder count as images.                                   |
 
 Where the two ends of the contract live:
 
@@ -69,7 +69,7 @@ Projects, Groups and Tutorials are addressed by their **path**: the folder names
 
 ## Names (`names.ts`)
 
-`validateName(name, siblings, current?)` returns null or a short message. On the trimmed name, in this order: not empty; no `/` or `:`; does not start with `.`; at most 255 UTF-8 bytes; not equal to a sibling **ignoring case** (APFS is case-insensitive by default), except `current`, the item's own name when renaming, so "git" → "Git" is allowed. `checkNameCharacters(name)` is the same without the sibling check.
+`validateName(name, siblings, current?)` returns null or a short message. On the trimmed name, in this order: not empty; none of `< > : " / \ | ? *` or a control character; does not start or end with `.`; not a name Windows reserves for devices (`CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`, in any case, with or without an extension such as `con.txt`); at most 255 UTF-8 bytes; not equal to a sibling **ignoring case** (APFS and NTFS are case-insensitive by default), except `current`, the item's own name when renaming, so "git" → "Git" is allowed. `checkNameCharacters(name)` is the same without the sibling check. **One rule for both platforms, on purpose:** the stricter Windows rule applies on macOS too, so a Projects folder synced between a Mac and a PC never holds a name the other side cannot open. It is applied to new names and renames only; folders that already exist are listed whatever their name.
 
 The renderer uses it for instant feedback while typing; main uses it again before touching the disk, because main never trusts the renderer.
 

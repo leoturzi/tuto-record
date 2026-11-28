@@ -150,7 +150,7 @@ Groups created in the app get the tag, so an empty new Group is not mistaken for
 Rules:
 
 - **Nothing outside the Projects folder can be reached.** A path is resolved one name at a time: each must be an existing, visible direct child found by `readdir` (never trusted by joining paths), so `..`, `a/b` and empty names are refused. **Symbolic links are ignored**: a linked folder is not a Project, Group or Tutorial, and a linked image is not listed, so a link can never lead outside the Projects folder.
-- New names are checked with [`validateName`](../shared/README.md) (also used by the renderer for instant feedback). Names are compared **ignoring case**, because APFS is case-insensitive by default, and against files as well as folders, since `mkdir` fails on either.
+- New names are checked with [`validateName`](../shared/README.md) (also used by the renderer for instant feedback). Names are compared **ignoring case**, because APFS (macOS) and NTFS (Windows) are case-insensitive by default, and against files as well as folders, since `mkdir` fails on either.
 - Hidden entries (names starting with `.`) are skipped everywhere; that is also why the tag file never shows up.
 - What counts as an image is [`isImageFile`](../shared/README.md): png, jpg, jpeg, gif, webp, in any case.
 - Recursion stops at 64 levels, as a guard; links are never followed, so there are no cycles.
