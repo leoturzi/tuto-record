@@ -126,5 +126,7 @@ Each counted click is one **capture**: one PNG per connected display, saved in t
 | [v0.3.0 plan](plans/V0.3.0_PLAN.md)                     | The plan for version 0.3.0 (Groups inside Projects, drag and drop)                          |
 | [v0.3.0 implementation](plans/V0.3.0_IMPLEMENTATION.md) | How version 0.3.0 is built, step by step, and its progress notes                            |
 | [Watermark plan](plans/WATERMARK_PLAN.md)               | The plan for the watermark drawn on every screenshot                                        |
+| [v0.4.0 plan](plans/V0.4.0_PLAN.md)                     | The plan for version 0.4.0 (Windows)                                                        |
+| [v0.4.0 implementation](plans/V0.4.0_IMPLEMENTATION.md) | How version 0.4.0 is built, step by step, and its progress notes                            |
 | [Decision records](docs/adr)                            | Why the hard-to-reverse choices were made                                                   |
 | [Working rules for Claude](CLAUDE.md)                   | How Claude works in this project, including keeping the documentation up to date            |
