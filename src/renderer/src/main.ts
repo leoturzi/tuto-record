@@ -56,6 +56,12 @@ const state: State = {
   problem: null
 }
 
+// The words for this platform's operating-system things, fetched once before anything is drawn.
+const labels = await window.api.getLabels()
+$('#open-settings').title = `Settings (${labels.settingsShortcut})`
+$('#stop-shortcut').textContent = labels.stopShortcut
+$('#stop-icon').textContent = labels.stopIcon
+
 const headingEl = $('#heading')
 const notice = $('#notice')
 const noticeText = $('#notice-text')
@@ -225,15 +231,19 @@ const sidebar = createSidebar($('#sidebar'), {
 
 // Preview
 
-const preview = createPreview(previewEl, {
-  select(file) {
-    state.selectedFile = file
-    render()
+const preview = createPreview(
+  previewEl,
+  {
+    select(file) {
+      state.selectedFile = file
+      render()
+    },
+    trash(file) {
+      void trashImage(file)
+    }
   },
-  trash(file) {
-    void trashImage(file)
-  }
-})
+  labels
+)
 
 async function trashImage(file: string): Promise<void> {
   const ref = selectedRef()
@@ -268,21 +278,24 @@ document.addEventListener('keydown', (event) => {
 
 // Recorder
 
-const recorderBar = createRecorderBar({
-  act(action) {
-    void attempt(() =>
-      action === 'start'
-        ? window.api.startRecording()
-        : action === 'record-again'
-          ? window.api.recordAgain()
-          : window.api.stopRecording()
-    )
+const recorderBar = createRecorderBar(
+  {
+    act(action) {
+      void attempt(() =>
+        action === 'start'
+          ? window.api.startRecording()
+          : action === 'record-again'
+            ? window.api.recordAgain()
+            : window.api.stopRecording()
+      )
+    },
+    showFolder() {
+      const ref = selectedRef()
+      if (ref) void attempt(() => window.api.showTutorialFolder(ref))
+    }
   },
-  openInFinder() {
-    const ref = selectedRef()
-    if (ref) void attempt(() => window.api.openTutorialInFinder(ref))
-  }
-})
+  labels
+)
 
 window.api.onRecorderStatus((next) => {
   const finished = state.recorder.phase !== 'idle' && next.phase === 'idle'
@@ -336,7 +349,7 @@ function render(): void {
   setText(problem, state.problem)
 
   recorderBar.render(
-    buildRecorderView(state.recorder, statusView.ready, tutorial),
+    buildRecorderView(state.recorder, statusView.ready, tutorial, labels),
     selectedRef() !== null
   )
   // Last, so the header buttons are in place when the heading measures the space it has.

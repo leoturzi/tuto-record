@@ -17,7 +17,7 @@ import { confirm } from './confirmElectron'
 import { createProjectsService } from './projects'
 import { createTutorialRecording } from './tutorialRecording'
 import { handleImages, registerImageScheme } from './imageProtocol'
-import { IS_MAC, IS_WINDOWS } from './platform'
+import { IS_MAC, IS_WINDOWS, PLATFORM_LABELS } from './platform'
 
 // Must happen before the app is ready.
 registerImageScheme()
@@ -67,6 +67,7 @@ app.whenReady().then(async () => {
     countImages: async (ref) => (await projects.listImages(ref)).length,
     trashAllImages: (ref) => projects.trashAllImages(ref),
     confirm,
+    trashName: PLATFORM_LABELS.trashName,
     startRecorder: () => recorder.start()
   })
 

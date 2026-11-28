@@ -1,6 +1,6 @@
 import { BrowserWindow, Menu, type WebContents } from 'electron'
 import type { CreateAction, RowAction } from '../shared/ipc'
-import { IS_MAC, IS_WINDOWS } from './platform'
+import { IS_MAC, IS_WINDOWS, PLATFORM_LABELS } from './platform'
 
 /**
  * The application menu, with **Settings…** (⌘, on macOS, Ctrl+, on Windows). Both platforms keep
@@ -79,7 +79,7 @@ function popup<T>(
   })
 }
 
-/** The ⋯ menu of a sidebar row: Rename, Move to Trash. */
+/** The ⋯ menu of a sidebar row: Rename, Move to Trash (Recycle Bin on Windows). */
 export function showRowActions(
   sender: WebContents,
   x: number,
@@ -88,7 +88,7 @@ export function showRowActions(
   return popup<RowAction>(sender, x, y, [
     { label: 'Rename', value: 'rename' },
     null,
-    { label: 'Move to Trash', value: 'trash' }
+    { label: `Move to ${PLATFORM_LABELS.trashName}`, value: 'trash' }
   ])
 }
 

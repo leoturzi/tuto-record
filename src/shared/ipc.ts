@@ -7,12 +7,13 @@ export const IPC = {
   permissionsGet: 'permissions:get',
   permissionsOpenSettings: 'permissions:open-settings',
   appRelaunch: 'app:relaunch',
+  appLabels: 'app:labels',
   settingsGet: 'settings:get',
   settingsChooseProjectsFolder: 'settings:choose-projects-folder',
   settingsSelectTutorial: 'settings:select-tutorial',
   settingsSetExpanded: 'settings:set-expanded',
   folderOpenProjects: 'folder:open-projects',
-  tutorialOpenInFinder: 'tutorial:open-in-finder',
+  tutorialShowFolder: 'tutorial:show-folder',
   windowOpenSettings: 'window:open-settings',
   menuRowActions: 'menu:row-actions',
   menuCreateActions: 'menu:create-actions',
@@ -102,11 +103,30 @@ export interface RecorderStatus {
   shortcutOk: boolean
 }
 
+/**
+ * Words for operating-system things, which differ between macOS and Windows. Main picks the set
+ * for the platform it runs on; the renderer never checks the platform itself.
+ */
+export interface PlatformLabels {
+  /** The button that opens a folder in the file manager: 'Open in Finder' | 'Show in File Explorer'. */
+  showFolder: string
+  /** Where deleted things go: 'Trash' | 'Recycle Bin'. */
+  trashName: string
+  /** What to click to stop a Recording: 'Dock icon' | 'tray icon'. */
+  stopIcon: string
+  /** The Stop shortcut: '⌃⌥⌘R' | 'Ctrl+Alt+Shift+R'. */
+  stopShortcut: string
+  /** The shortcut for Settings: '⌘,' | 'Ctrl+,'. */
+  settingsShortcut: string
+}
+
 /** The API the preload script exposes as `window.api`. */
 export interface TutoApi {
   getPermissions(): Promise<PermissionsStatus>
   openPermissionSettings(kind: PermissionKind): Promise<void>
   relaunch(): Promise<void>
+  /** The words for this platform's operating-system things. Called once, at start-up. */
+  getLabels(): Promise<PlatformLabels>
 
   getSettings(): Promise<SettingsState>
   /** Opens the folder picker. Resolves with the settings after the dialog (unchanged if cancelled). */
@@ -114,7 +134,8 @@ export interface TutoApi {
   selectTutorial(path: ItemPath | null): Promise<SettingsState>
   setExpanded(keys: string[]): Promise<void>
   openProjectsFolder(): Promise<void>
-  openTutorialInFinder(path: ItemPath): Promise<void>
+  /** Opens the Tutorial's folder in the file manager (Finder or File Explorer). */
+  showTutorialFolder(path: ItemPath): Promise<void>
   openSettings(): Promise<void>
   /** Shows the native ⋯ menu at a point in the window. Resolves to the choice, or null. */
   showRowActions(point: { x: number; y: number }): Promise<RowAction | null>

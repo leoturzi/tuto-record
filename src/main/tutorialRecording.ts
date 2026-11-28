@@ -13,6 +13,8 @@ export interface TutorialRecordingDeps {
   countImages(tutorial: ItemPath): Promise<number>
   trashAllImages(tutorial: ItemPath): Promise<void>
   confirm(request: ConfirmRequest): Promise<boolean>
+  /** What the operating system calls the place deleted things go: 'Trash' or 'Recycle Bin'. */
+  trashName: string
   /** `recorder.start`, passed as a closure because the recorder is created after this. */
   startRecorder(): Promise<void>
 }
@@ -61,8 +63,8 @@ export function createTutorialRecording(deps: TutorialRecordingDeps): TutorialRe
       const count = await deps.countImages(selected.path)
       if (count > 0) {
         const ok = await deps.confirm({
-          message: `Move ${images(count)} to the Trash and record again?`,
-          detail: `Everything in "${selected.path[selected.path.length - 1]}" will be replaced by the new Recording. You can get the images back from the Trash.`,
+          message: `Move ${images(count)} to the ${deps.trashName} and record again?`,
+          detail: `Everything in "${selected.path[selected.path.length - 1]}" will be replaced by the new Recording. You can get the images back from the ${deps.trashName}.`,
           confirmLabel: 'Record again'
         })
         if (!ok) return false

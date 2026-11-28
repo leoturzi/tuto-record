@@ -13,7 +13,7 @@ The permission section of the Settings window: one row per macOS permission with
 - **Relaunch hint:** [`../settings.ts`](../settings.ts) remembers whether Screen Recording was missing earlier in this run (`screenWasMissing`). If it then becomes granted, the panel asks for a relaunch, because macOS usually applies that permission only after a restart. While it is still missing, the hint says to relaunch after enabling it.
 - "Both permissions are granted." shows once nothing is left to do.
 
-The main window does not show this panel. It only shows a notice with **Open Settings** while a permission is missing ([recorder bar](../recorder-bar/README.md)).
+The whole section is hidden when main reports that no permissions are required (Windows): `settings.ts` sets its `hidden` from `permissions.required`. The main window does not show this panel. It only shows a notice with **Open Settings** while a permission is missing ([recorder bar](../recorder-bar/README.md)).
 
 ## Tests
 

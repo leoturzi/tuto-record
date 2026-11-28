@@ -32,7 +32,7 @@
         <ul id="tree" class="tree" role="tree" aria-label="Projects"></ul>
         <p id="sidebar-empty" class="sidebar-empty" hidden></p>
         <footer class="sidebar-footer">
-          <button type="button" id="open-settings" class="settings-button" title="Settings (⌘,)">
+          <button type="button" id="open-settings" class="settings-button">
             <span aria-hidden="true">⚙︎</span> Settings
           </button>
         </footer>
@@ -42,7 +42,7 @@
         <header class="pane-header">
           <h1 id="heading"></h1>
           <div class="pane-actions">
-            <button type="button" id="open-tutorial" hidden>Open in Finder</button>
+            <button type="button" id="open-tutorial" hidden></button>
             <button type="button" id="header-action" class="primary" hidden></button>
           </div>
         </header>
@@ -63,7 +63,8 @@
             <button type="button" id="start" class="primary large"></button>
             <p class="hint">
               Each left click saves one screenshot per display. The window hides while recording.
-              Stop with <strong>⌃⌥⌘R</strong> or by clicking the Dock icon.
+              Stop with <strong id="stop-shortcut"></strong> or by clicking the
+              <span id="stop-icon"></span>.
             </p>
           </div>
 

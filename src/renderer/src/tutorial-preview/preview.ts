@@ -1,4 +1,4 @@
-import type { ImageItem } from '../../../shared/ipc'
+import type { ImageItem, PlatformLabels } from '../../../shared/ipc'
 import { $, el } from '../ui/dom'
 import { sameImages, type PreviewView } from './previewView'
 
@@ -15,9 +15,13 @@ export interface Preview {
 /**
  * The large image and the horizontally scrolling strip of thumbnails. The large image does
  * nothing when clicked. The strip is rebuilt only when the files change, which keeps its scroll
- * position and avoids flicker on every poll.
+ * position and avoids flicker on every poll. `labels` name the Trash (Recycle Bin on Windows).
  */
-export function createPreview(root: HTMLElement, handlers: PreviewHandlers): Preview {
+export function createPreview(
+  root: HTMLElement,
+  handlers: PreviewHandlers,
+  labels: PlatformLabels
+): Preview {
   const large = $<HTMLImageElement>('#large-image', root)
   const strip = $('#strip', root)
   let shown: ImageItem[] | null = null
@@ -40,8 +44,8 @@ export function createPreview(root: HTMLElement, handlers: PreviewHandlers): Pre
 
         const remove = el('button', 'remove', '✕')
         remove.type = 'button'
-        remove.title = 'Move to Trash'
-        remove.setAttribute('aria-label', `Move ${image.file} to the Trash`)
+        remove.title = `Move to ${labels.trashName}`
+        remove.setAttribute('aria-label', `Move ${image.file} to the ${labels.trashName}`)
         remove.addEventListener('click', (event) => {
           event.stopPropagation()
           handlers.trash(image.file)

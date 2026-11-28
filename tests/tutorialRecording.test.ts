@@ -23,6 +23,7 @@ function setup(overrides: Partial<TutorialRecordingDeps> = {}): {
       calls.push('trash')
     }),
     confirm: vi.fn(async () => true),
+    trashName: 'Trash',
     startRecorder: vi.fn(async () => {
       calls.push('start')
     }),
@@ -62,6 +63,17 @@ describe('recordAgain', () => {
     )
     expect(deps.trashAllImages).toHaveBeenCalledWith(ref)
     expect(calls).toEqual(['trash', 'start'])
+  })
+
+  it('names the place deleted things go as the platform does', async () => {
+    const { deps } = setup({ countImages: async () => 1, trashName: 'Recycle Bin' })
+    await createTutorialRecording(deps).recordAgain()
+    expect(deps.confirm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: 'Move 1 image to the Recycle Bin and record again?',
+        detail: expect.stringContaining('from the Recycle Bin.')
+      })
+    )
   })
 
   it('changes nothing when cancelled', async () => {

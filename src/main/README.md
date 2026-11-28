@@ -39,20 +39,21 @@ The app runs on macOS and Windows from the same code. Where the two differ, the 
 
 > **The `.mac.ts` and `.windows.ts` suffixes are only names.** Unlike Go (`_windows.go`) or React Native (`.ios.js`), nothing here picks files by their suffix: the build is the same on both platforms, and both kinds of file ship in both installers. The code chooses at runtime, with `if (IS_MAC)` or `if (IS_WINDOWS)` from `platform.ts`, which one to call. So a `.windows.ts` file must be safe to import on macOS and a `.mac.ts` file on Windows: no platform-only call may run when the module loads.
 
-The renderer never checks the platform. Labels that differ (Finder or File Explorer, Trash or Recycle Bin, the Stop shortcut) come from the main process.
+The renderer never checks the platform. Labels that differ (Finder or File Explorer, Trash or Recycle Bin, the Stop shortcut) come from the main process: `platform.ts` builds them (`labelsFor`, `PLATFORM_LABELS`) and the renderer asks for them once over `app:labels`.
 
 Every difference, and the file it lives in:
 
-| What                    | macOS                                                   | Windows                                               | Where                                                             |
-| ----------------------- | ------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------- |
-| Permissions             | Accessibility and Screen Recording must be granted      | None needed; the permission screen never shows        | `permissions.ts`, `permissionsElectron.ts`, `screenAccess.mac.ts` |
-| Closing the last window | The app keeps running, as macOS apps do                 | The app quits                                         | `index.ts`                                                        |
-| Window icon             | Taken from the app bundle                               | Set on each window                                    | `windows.ts`                                                      |
-| Dock icon in dev mode   | Set by hand, or Electron's would show                   | No Dock                                               | `index.ts`                                                        |
-| Stop icon               | Clicking the Dock icon stops a Recording                | Clicking the tray icon stops a Recording              | `index.ts`, `tray.windows.ts`                                     |
-| Capture count           | The Dock badge                                          | The tray icon's tooltip                               | `index.ts`, `tray.windows.ts`                                     |
-| Stop shortcut           | `Control+Option+Command+R` (⌃⌥⌘R)                       | `Control+Alt+Shift+R`                                 | `platform.ts`, `shortcut.ts`                                      |
-| Application menu        | App menu (About, Settings… ⌘, Hide, Quit), Edit, Window | File (Settings… Ctrl+, Quit) and Edit, shown with Alt | `menu.ts`, `windows.ts`                                           |
+| What                    | macOS                                                   | Windows                                                         | Where                                                                                                                                                                     |
+| ----------------------- | ------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Permissions             | Accessibility and Screen Recording must be granted      | None needed; the permission screen never shows                  | `permissions.ts`, `permissionsElectron.ts`, `screenAccess.mac.ts` (the Settings window hides its permission section when `required` is false: `renderer/src/settings.ts`) |
+| Closing the last window | The app keeps running, as macOS apps do                 | The app quits                                                   | `index.ts`                                                                                                                                                                |
+| Window icon             | Taken from the app bundle                               | Set on each window                                              | `windows.ts`                                                                                                                                                              |
+| Dock icon in dev mode   | Set by hand, or Electron's would show                   | No Dock                                                         | `index.ts`                                                                                                                                                                |
+| Words for OS things     | Finder, Trash, Dock icon, ⌃⌥⌘R, ⌘,                      | File Explorer, Recycle Bin, tray icon, Ctrl+Alt+Shift+R, Ctrl+, | `platform.ts` (`labelsFor`), shown by `ipc.ts`, `menu.ts` and the renderer                                                                                                |
+| Stop icon               | Clicking the Dock icon stops a Recording                | Clicking the tray icon stops a Recording                        | `index.ts`, `tray.windows.ts`                                                                                                                                             |
+| Capture count           | The Dock badge                                          | The tray icon's tooltip                                         | `index.ts`, `tray.windows.ts`                                                                                                                                             |
+| Stop shortcut           | `Control+Option+Command+R` (⌃⌥⌘R)                       | `Control+Alt+Shift+R`                                           | `platform.ts`, `shortcut.ts`                                                                                                                                              |
+| Application menu        | App menu (About, Settings… ⌘, Hide, Quit), Edit, Window | File (Settings… Ctrl+, Quit) and Edit, shown with Alt           | `menu.ts`, `windows.ts`                                                                                                                                                   |
 
 A lint rule fails the build if anything but `platform.ts` reads `process.platform`.
 
@@ -60,7 +61,7 @@ A lint rule fails the build if anything but `platform.ts` reads `process.platfor
 
 ### `platform.ts` — which platform this is
 
-Exports `IS_MAC` and `IS_WINDOWS`, computed once from `process.platform`, and `STOP_SHORTCUT_ACCELERATOR`, the Stop shortcut for the running platform. It is the only file that reads `process.platform` (a lint rule enforces that), and the rules for using the two flags are in [macOS and Windows](#macos-and-windows). Nothing to test: it has no logic.
+Exports `IS_MAC` and `IS_WINDOWS`, computed once from `process.platform`, `STOP_SHORTCUT_ACCELERATOR`, the Stop shortcut for the running platform, and the labels: `labelsFor(platform)` returns the `PlatformLabels` for `'mac'` or `'windows'` (the platform is an argument so tests can check both sets) and `PLATFORM_LABELS` is the set for the running platform. Main uses `PLATFORM_LABELS` for the Trash wording of `menu.ts` and `ipc.ts` (and passes `trashName` to `tutorialRecording.ts`); the renderer gets it over `app:labels`. It is the only file that reads `process.platform` (a lint rule enforces that), and the rules for using the two flags are in [macOS and Windows](#macos-and-windows). Tested by [`tests/platform.test.ts`](../../tests/platform.test.ts): both label sets are complete and differ in every label.
 
 ### `index.ts` — wiring and lifecycle
 
@@ -99,11 +100,11 @@ Thin Electron glue: no unit test; checked by hand.
 ### `menu.ts` — menus
 
 - `installMenu(openSettings)`: the application menu with **Settings…**. On macOS it is the app menu (About, Settings… ⌘,, Hide, Quit) with Edit and Window. On Windows the `appMenu`, `services` and `hide` roles do not exist, so it is a **File** menu (Settings… Ctrl+,, Quit) and Edit, and the menu bar stays hidden until Alt is pressed (`autoHideMenuBar` in `windows.ts`). **Both keep the standard Edit menu on purpose:** ⌘C, ⌘V, ⌘A and ⌘Z in text fields (the sidebar's name fields) only work through the Edit menu's roles on macOS.
-- `showRowActions(sender, x, y)`: the native ⋯ menu of a sidebar row (Rename, Move to Trash), and `showCreateActions(sender, x, y)`: the native + menu of a Project or Group row (New Tutorial, New Group). Both resolve to the choice, or `null` when the menu closes without one.
+- `showRowActions(sender, x, y)`: the native ⋯ menu of a sidebar row (Rename, Move to Trash, or Move to Recycle Bin on Windows), and `showCreateActions(sender, x, y)`: the native + menu of a Project or Group row (New Tutorial, New Group). Both resolve to the choice, or `null` when the menu closes without one.
 
 ### `ipc.ts` — the renderer's door
 
-`registerIpc(services)` registers every `ipcMain.handle` and checks the shape of everything coming from the renderer (strings are strings, paths are non-empty lists of names, kinds are `tutorial` or `group`, points are numbers). It forwards to the services, adds the confirmations for anything that moves files to the Trash, and keeps the settings in step after a rename, a move or a trash (`followMove`, `forget`). Paths and names are checked a second time by `projects.ts`. The channels and payloads are listed in the [shared contract](../shared/README.md); the one push (`recorder:state`) is sent from `index.ts`.
+`registerIpc(services)` registers every `ipcMain.handle` and checks the shape of everything coming from the renderer (strings are strings, paths are non-empty lists of names, kinds are `tutorial` or `group`, points are numbers). It forwards to the services, answers `app:labels` with `PLATFORM_LABELS`, adds the confirmations for anything that moves files to the Trash (worded with the platform's `trashName`: Trash or Recycle Bin), and keeps the settings in step after a rename, a move or a trash (`followMove`, `forget`). Paths and names are checked a second time by `projects.ts`. The channels and payloads are listed in the [shared contract](../shared/README.md); the one push (`recorder:state`) is sent from `index.ts`.
 
 ### Permissions
 
@@ -177,7 +178,7 @@ Rules:
 `createTutorialRecording(deps)` returns:
 
 - **`checkReady()`**, used as the recorder's readiness check. In order: "Grant both permissions first." · "Choose a Projects folder first." · the folder's problem · "Select a Tutorial first." · "This Tutorial already has screenshots. Use Record again to replace them." A Tutorial holds the Screenshots of one Recording, so Start only works on an empty one. The renderer shows the same checks in the same order (`recorder-bar/status.ts`); main does not trust it.
-- **`recordAgain()`**: asks "Move N images to the Trash and record again?", then moves every image of the selected Tutorial to the Trash, **then** starts. Cancelled → nothing happens. If trashing fails, the Recording does not start and the error goes back to the renderer. With nothing to record into, it calls Start anyway, so the recorder reports the reason the usual way.
+- **`recordAgain()`**: asks "Move N images to the Trash and record again?" (Recycle Bin on Windows: the `trashName` dependency), then moves every image of the selected Tutorial to the Trash, **then** starts. Cancelled → nothing happens. If trashing fails, the Recording does not start and the error goes back to the renderer. With nothing to record into, it calls Start anyway, so the recorder reports the reason the usual way.
 
 `startRecorder` is passed as a closure (`() => recorder.start()`), because the recorder is created after this module and takes `checkReady` from it.
 

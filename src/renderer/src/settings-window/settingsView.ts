@@ -6,7 +6,7 @@ export interface SettingsView {
   pathEmpty: boolean
   /** Why the folder cannot be used, or null. */
   problem: string | null
-  /** Whether "Open in Finder" makes sense (a folder is chosen and usable). */
+  /** Whether the Show folder button (Open in Finder) makes sense (a folder is chosen and usable). */
   showOpen: boolean
   chooseLabel: string
 }

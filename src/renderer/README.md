@@ -11,7 +11,7 @@ The user interface of both windows: plain TypeScript and HTML, no framework. It 
 
 Both are electron-vite inputs (`electron.vite.config.ts`). Each sets a strict Content-Security-Policy: `script-src 'self'`, `style-src 'self'`, no inline scripts or styles. The main window also allows `tuto-image:` in `img-src`, the scheme main serves the preview images on.
 
-The entry scripts hold the state, poll main every 1.5 s, and wire the modules together. They contain no logic worth testing; that lives in the modules' view builders.
+The entry scripts first ask main for the platform's labels (`getLabels()`, once, before anything is drawn), then hold the state, poll main every 1.5 s, and wire the modules together. The labels are the only platform difference the renderer sees: Finder or File Explorer, Trash or Recycle Bin, the Dock or tray icon, and the shortcuts. The HTML has the elements and no such words; they are set from the labels. The Settings window hides the permission section when main says no permissions are required (Windows). They contain no logic worth testing; that lives in the modules' view builders.
 
 ## Modules
 
@@ -21,7 +21,7 @@ Each folder is one part of the UI, with a pure, unit-tested view builder (data i
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`src/sidebar`](src/sidebar/README.md)                   | The tree of Projects, Groups and Tutorials: expand and select, **+** to create, ⋯ to rename or trash, inline name fields, drag and drop, the Settings button. |
 | [`src/tutorial-preview`](src/tutorial-preview/README.md) | The heading, the large image and the horizontal thumbnail strip, ←/→, removing a Screenshot.                                                                  |
-| [`src/recorder-bar`](src/recorder-bar/README.md)         | Start recording / Record again / Stop, Open in Finder, the status line and the recorder's messages.                                                           |
+| [`src/recorder-bar`](src/recorder-bar/README.md)         | Start recording / Record again / Stop, the Show folder button, the status line and the recorder's messages.                                                   |
 | [`src/settings-window`](src/settings-window/README.md)   | The Projects folder section of the Settings window.                                                                                                           |
 | [`src/permissions`](src/permissions/README.md)           | The permission panel of the Settings window.                                                                                                                  |
 | [`src/ui`](src/ui/README.md)                             | Small DOM helpers shared by the others.                                                                                                                       |
