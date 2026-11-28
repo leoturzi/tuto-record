@@ -8,7 +8,7 @@ import {
 
 function makeDeps(overrides: Partial<PermissionDeps> = {}): PermissionDeps {
   return {
-    platform: 'darwin',
+    required: true,
     isAccessibilityTrusted: vi.fn(() => false),
     getScreenStatus: vi.fn(() => 'not-determined' as const),
     requestScreenCapture: vi.fn(async () => {}),
@@ -54,7 +54,7 @@ describe('getStatus', () => {
   })
 
   it('reports everything granted where nothing needs granting', () => {
-    const deps = makeDeps({ platform: 'win32' })
+    const deps = makeDeps({ required: false })
     expect(createPermissionService(deps).getStatus()).toEqual({
       required: false,
       accessibility: true,
@@ -113,7 +113,7 @@ describe('requestNext', () => {
   })
 
   it('does nothing where nothing needs granting', async () => {
-    const deps = makeDeps({ platform: 'linux' })
+    const deps = makeDeps({ required: false })
     expect(await createPermissionService(deps).requestNext()).toBe(true)
     expect(deps.isAccessibilityTrusted).not.toHaveBeenCalled()
     expect(deps.requestScreenCapture).not.toHaveBeenCalled()

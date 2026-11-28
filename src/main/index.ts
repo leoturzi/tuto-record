@@ -16,6 +16,7 @@ import { confirm } from './confirmElectron'
 import { createProjectsService } from './projects'
 import { createTutorialRecording } from './tutorialRecording'
 import { handleImages, registerImageScheme } from './imageProtocol'
+import { IS_MAC, IS_WINDOWS } from './platform'
 
 // Must happen before the app is ready.
 registerImageScheme()
@@ -23,8 +24,9 @@ registerImageScheme()
 const debug = process.env['TUTO_DEBUG'] === '1'
 
 app.whenReady().then(async () => {
-  // In dev mode the Dock would show Electron's icon; packaged builds use build/icon.icns.
-  if (is.dev) app.dock?.setIcon(macIcon)
+  // macOS: in dev mode the Dock would show Electron's icon, so set ours; packaged builds use
+  // build/icon.icns. Windows: there is no Dock.
+  if (IS_MAC && is.dev) app.dock?.setIcon(macIcon)
 
   // Set app user model id for windows
   electronApp.setAppUserModelId('com.tuto-record.app')
@@ -128,11 +130,10 @@ app.whenReady().then(async () => {
   app.on('will-quit', unregisterShortcuts)
 })
 
-// Quit when all windows are closed, except on macOS. There, it's common
-// for applications and their menu bar to stay active until the user quits
-// explicitly with Cmd + Q.
+// macOS: the app keeps running with no window, as macOS apps do, until the user quits it
+// explicitly with Cmd + Q. Windows: closing the last window quits the app.
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
+  if (IS_WINDOWS) {
     app.quit()
   }
 })

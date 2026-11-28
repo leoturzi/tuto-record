@@ -1,6 +1,7 @@
 import { desktopCapturer, screen, shell, systemPreferences } from 'electron'
 import { createPermissionService, type PermissionService } from './permissions'
 import { requestScreenCaptureAccess } from './screenAccess'
+import { IS_MAC } from './platform'
 
 const debug = (msg: string): void => {
   if (process.env['TUTO_DEBUG'] === '1') console.log(msg)
@@ -20,11 +21,13 @@ async function probeWithDesktopCapturer(): Promise<void> {
 
 export function createElectronPermissionService(): PermissionService {
   return createPermissionService({
-    platform: process.platform,
+    // macOS: Accessibility and Screen Recording must be granted, and these calls read and request
+    // them. Windows: there is nothing to grant, so the calls are never needed (the answers below
+    // only keep the service total).
+    required: IS_MAC,
     isAccessibilityTrusted: (prompt) =>
-      process.platform === 'darwin' ? systemPreferences.isTrustedAccessibilityClient(prompt) : true,
-    getScreenStatus: () =>
-      process.platform === 'darwin' ? systemPreferences.getMediaAccessStatus('screen') : 'granted',
+      IS_MAC ? systemPreferences.isTrustedAccessibilityClient(prompt) : true,
+    getScreenStatus: () => (IS_MAC ? systemPreferences.getMediaAccessStatus('screen') : 'granted'),
     requestScreenCapture: async () => {
       try {
         debug(`PROBE CGRequestScreenCaptureAccess -> ${requestScreenCaptureAccess()}`)

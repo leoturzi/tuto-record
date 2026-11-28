@@ -2,6 +2,7 @@ import { BrowserWindow, type BrowserWindowConstructorOptions } from 'electron'
 import { join } from 'path'
 import { is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
+import { IS_WINDOWS } from './platform'
 
 type Page = 'index' | 'settings'
 
@@ -22,8 +23,9 @@ function createWindow(page: Page, options: BrowserWindowConstructorOptions): Bro
   const window = new BrowserWindow({
     show: false,
     autoHideMenuBar: true,
-    // macOS takes the icon from the app bundle; the other platforms need it on the window.
-    ...(process.platform !== 'darwin' ? { icon } : {}),
+    // macOS: the icon comes from the app bundle, so none is set here. Windows: the window needs
+    // its own icon (title bar and taskbar).
+    ...(IS_WINDOWS ? { icon } : {}),
     ...options,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

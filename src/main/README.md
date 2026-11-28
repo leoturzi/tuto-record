@@ -33,7 +33,7 @@ Everything privileged lives here: permissions, the global click hook, screen cap
 
 The app runs on macOS and Windows from the same code. Where the two differ, the difference is always visible in the code, under three rules:
 
-1. **Only `platform.ts` reads `process.platform`.** It exports `IS_MAC` and `IS_WINDOWS`. Code checks one of them by name, and never uses "not macOS" to mean Windows or the other way round.
+1. **Only [`platform.ts`](platform.ts) reads `process.platform`.** It exports `IS_MAC` and `IS_WINDOWS`. Code checks one of them by name, and never uses "not macOS" to mean Windows or the other way round.
 2. **Every platform check has a comment saying what each platform does and why**, for example `// macOS: the Dock icon stops a Recording. Windows: there is no Dock, so the tray icon does.`
 3. **A file used on only one platform is named for it: `*.mac.ts` or `*.windows.ts`.** Its first line says so.
 
@@ -50,9 +50,13 @@ Every difference, and the file it lives in:
 | Window icon             | Taken from the app bundle                          | Set on each window                             | `windows.ts`                                                  |
 | Dock icon in dev mode   | Set by hand, or Electron's would show              | No Dock                                        | `index.ts`                                                    |
 
-Until the Windows version is done, some of these still use `process.platform` directly; they move to `platform.ts` as part of that work.
+A lint rule fails the build if anything but `platform.ts` reads `process.platform`.
 
 ## Modules
+
+### `platform.ts` — which platform this is
+
+Exports `IS_MAC` and `IS_WINDOWS`, computed once from `process.platform`. It is the only file that reads it (a lint rule enforces that), and the rules for using the two flags are in [macOS and Windows](#macos-and-windows). Nothing to test: it has no logic.
 
 ### `index.ts` — wiring and lifecycle
 

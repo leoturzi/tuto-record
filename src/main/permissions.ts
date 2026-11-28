@@ -7,7 +7,11 @@ export const SETTINGS_URLS: Record<PermissionKind, string> = {
 
 /** Everything that touches Electron or the OS, injected so the logic can be unit-tested. */
 export interface PermissionDeps {
-  platform: NodeJS.Platform
+  /**
+   * Whether this platform has permissions to grant. macOS: yes (Accessibility and Screen
+   * Recording). Windows: none, so everything is reported as granted.
+   */
+  required: boolean
   /** `prompt: true` shows the system dialog and adds the app to the Accessibility list. */
   isAccessibilityTrusted(prompt: boolean): boolean
   getScreenStatus(): ScreenStatus
@@ -35,7 +39,7 @@ export function isPermissionKind(value: unknown): value is PermissionKind {
 }
 
 export function createPermissionService(deps: PermissionDeps): PermissionService {
-  const required = deps.platform === 'darwin'
+  const { required } = deps
   const requested: Record<PermissionKind, boolean> = { accessibility: false, screen: false }
 
   async function requestOnce(kind: PermissionKind): Promise<void> {
