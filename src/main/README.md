@@ -1,6 +1,6 @@
 # Main process (`src/main`)
 
-Everything privileged lives here: permissions, the global click hook, screen capture, the Projects folder on disk, the image protocol, windows, menus and the Dock. The renderer ([`src/renderer`](../renderer/README.md)) only shows state and sends commands; it reaches this code through the typed [IPC contract](../shared/README.md) and the [preload script](../preload/README.md). Terms such as **Projects folder**, **Project**, **Group**, **Tutorial**, **Recording**, **Click**, **Capture**, **Screenshot**, **Marker** and **Watermark** are defined in [GLOSSARY.md](../../GLOSSARY.md); this document uses them in that sense.
+Everything privileged lives here: permissions, the global click hook, screen capture, the Projects folder on disk, the image protocol, windows, menus, the Dock and the Windows tray icon. The renderer ([`src/renderer`](../renderer/README.md)) only shows state and sends commands; it reaches this code through the typed [IPC contract](../shared/README.md) and the [preload script](../preload/README.md). Terms such as **Projects folder**, **Project**, **Group**, **Tutorial**, **Recording**, **Click**, **Capture**, **Screenshot**, **Marker** and **Watermark** are defined in [GLOSSARY.md](../../GLOSSARY.md); this document uses them in that sense.
 
 ## How it fits together
 
@@ -25,7 +25,7 @@ Everything privileged lives here: permissions, the global click hook, screen cap
 ## Life of a click
 
 1. [`clickListener.ts`](clickListener.ts) gets a global `mousedown` from `uiohook-napi`; [`click.ts`](click.ts) keeps it only if it is the left button (`button === 1`) and turns it into a `ClickEvent` `{x, y, time}`.
-2. [`recorder.ts`](recorder.ts) drops it if it is within 300 ms of the last counted Click, otherwise counts it, updates the Dock badge and calls the capture function.
+2. [`recorder.ts`](recorder.ts) drops it if it is within 300 ms of the last counted Click, otherwise counts it, updates the Capture count (the Dock badge on macOS, the tray tooltip on Windows) and calls the capture function.
 3. [`capture.ts`](capture.ts) asks for the selected Tutorial's folder, grabs every display with one `desktopCapturer` call, resizes each image to the display's real pixel size, draws the Watermark on every image and the Marker on the clicked display's image, and writes one PNG per display.
 4. The recorder pushes the new state to the main window (`recorder:state`). If the capture throws, the recorder stops with the error and `index.ts` shows a notification.
 
@@ -49,6 +49,8 @@ Every difference, and the file it lives in:
 | Closing the last window | The app keeps running, as macOS apps do            | The app quits                                  | `index.ts`                                                    |
 | Window icon             | Taken from the app bundle                          | Set on each window                             | `windows.ts`                                                  |
 | Dock icon in dev mode   | Set by hand, or Electron's would show              | No Dock                                        | `index.ts`                                                    |
+| Stop icon               | Clicking the Dock icon stops a Recording           | Clicking the tray icon stops a Recording       | `index.ts`, `tray.windows.ts`                                 |
+| Capture count           | The Dock badge                                     | The tray icon's tooltip                        | `index.ts`, `tray.windows.ts`                                 |
 
 A lint rule fails the build if anything but `platform.ts` reads `process.platform`.
 
@@ -64,7 +66,8 @@ Creates the services and wires them, registers IPC, the menu and the shortcut, a
 
 - **Top level:** `registerImageScheme()`, which Electron only accepts before the app is ready.
 - **At launch:** shows the main window, and opens the Settings window too when a permission is missing or no usable Projects folder is set.
-- **`activate`** (Dock icon click): when idle, shows the main window; when recording, calls `recorder.handleDockActivate()`.
+- **`activate`** (Dock icon click, macOS only): when idle, shows the main window; when recording, calls `recorder.handleStopIconClick()`. On Windows the tray icon's click calls the same function.
+- **`showCount`** is the recorder's way to show the Capture count: on macOS `app.dock?.setBadge`, on Windows the [tray icon](#traywindowsts--the-recording-tray-icon).
 - **`before-quit`**: stops the onboarding timer and releases the click hook. **`will-quit`**: unregisters the shortcut.
 - Starts the permission onboarding timer (see `permissions.ts`).
 - Sends a macOS notification when a Recording ends with an error.
@@ -79,6 +82,17 @@ Creates the services and wires them, registers IPC, the menu and the shortcut, a
 - **Titles:** `Tuto-Record` and `Settings`, with ` (Development)` added in dev mode (`npm run dev`) so a dev window is not mistaken for the installed app. In dev the page is blocked from overwriting the title.
 - **Icons:** on Windows and Linux the windows get `resources/icon.png`; macOS takes the icon from the app bundle.
 - `hideAll()` is what the recorder calls on Start, so the Settings window never ends up in a Screenshot either.
+
+### `tray.windows.ts` — the recording tray icon
+
+Windows only: there is no Dock, so a tray icon shows that a Recording is on and stops it. `createRecordingTray(onClick)` returns `showCount(text)`:
+
+- The `Tray` is created by the first `showCount` of a Recording (the recorder sends `'0'` at Start), with the icon `resources/tray-windows.png`, and destroyed by `showCount('')` (Stop).
+- The tooltip reads `tuto-record: Recording, 3 Captures. Click to stop.`
+- The icon's `click` calls `onClick`, which `index.ts` wires to `recorder.handleStopIconClick()`.
+- Nothing runs on import, so the file is safe to import on macOS (it is never called there).
+
+Thin Electron glue: no unit test; checked by hand.
 
 ### `menu.ts` — menus
 
@@ -175,10 +189,10 @@ idle ──start()──► starting ──(300 ms)──► recording
 
 - **`start()`** sets `starting`, awaits `checkReady()` (re-checked here, never trusted from the renderer), hides every window, then after `START_DELAY_MS` (300 ms, so the hide animation is never captured) starts the click hook.
 - **Debounce:** Clicks less than `DEBOUNCE_MS` (300 ms) after the last _counted_ Click are ignored, so a double-click is one Capture.
-- **`stop(error?)`** clears the timer, stops the hook, clears the badge, shows the main window and records the error. It does nothing when idle.
+- **`stop(error?)`** clears the timer, stops the hook, clears the Capture count, shows the main window and records the error. It does nothing when idle.
 - **`handleShortcut()`** (⌃⌥⌘R): stops when starting or recording; when idle it only brings the main window back. **The shortcut never starts a Recording**; starting is always the Start or Record again button.
 - **Capture failure** calls `stop("Capture failed: …")`.
-- **Dock click (`handleDockActivate`)**: the Dock click was itself a Click and produced a Capture. If the latest counted Click is less than `DOCK_CLICK_WINDOW_MS` (1 s) old, its files are deleted (after waiting for them if still being written) and it is not counted; then the Recording stops. A position check against the display's `workArea` was rejected because an auto-hidden Dock lies inside it.
+- **Stop-icon click (`handleStopIconClick`)**: the click on the Dock icon (macOS) or the tray icon (Windows) was itself a Click and produced a Capture. If the latest counted Click is less than `STOP_ICON_CLICK_WINDOW_MS` (1 s) old, its files are deleted (after waiting for them if still being written) and it is not counted; then the Recording stops. A position check against the display's `workArea` was rejected because an auto-hidden Dock lies inside it. The recorder knows nothing about Docks or trays: `index.ts` passes it `showCount` and calls `handleStopIconClick`.
 - `count` is the number of Captures (counted Clicks), kept after stopping so the window can show "Last recording: N captures".
 
 ### Click source
@@ -276,4 +290,4 @@ With `TUTO_DEBUG=1` the app logs the permission state at launch, the result of t
 
 - **New command from the UI:** follow [Changing the contract](../shared/README.md#changing-the-contract); the handler goes in `ipc.ts`.
 - **New behaviour that needs Electron:** write it as a module with injected dependencies, put the Electron glue in a thin file, and test the module with fakes.
-- **Windows:** `permissions.ts` already reports everything granted off macOS; the Dock badge (`app.dock?`) and the Dock-click rule need a taskbar equivalent.
+- **Something that differs between macOS and Windows:** follow the three rules in [macOS and Windows](#macos-and-windows) and add a row to its table.

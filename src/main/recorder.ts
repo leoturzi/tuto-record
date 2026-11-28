@@ -5,8 +5,8 @@ import type { ClickEvent, ClickSource } from './click'
 export const START_DELAY_MS = 300
 /** Clicks closer together than this (since the last counted Click) are one Click. */
 export const DEBOUNCE_MS = 300
-/** A Dock icon click this soon after a Click is taken to be that Click. */
-export const DOCK_CLICK_WINDOW_MS = 1000
+/** A stop-icon click (Dock or tray) this soon after a Click is taken to be that Click. */
+export const STOP_ICON_CLICK_WINDOW_MS = 1000
 
 export interface RecorderDeps {
   /** Resolves to null when recording may start, or to a message saying why not. */
@@ -16,8 +16,11 @@ export interface RecorderDeps {
   hideWindow(): void
   /** Brings the main window back. */
   showWindow(): void
-  /** Sets the Dock badge text; an empty string clears it. */
-  setBadge(text: string): void
+  /**
+   * Shows the Capture count: the Dock badge (macOS) or the tray tooltip (Windows). An empty
+   * string clears it.
+   */
+  showCount(text: string): void
   /** Saves the Capture for a counted Click; resolves to the saved file paths. */
   capture(click: ClickEvent): Promise<string[]>
   deleteFiles(paths: string[]): Promise<void>
@@ -34,10 +37,11 @@ export interface Recorder {
   /** The Stop shortcut: stops a Recording; when idle it only brings the window back. */
   handleShortcut(): void
   /**
-   * The user clicked the Dock icon: stop if recording. The Dock click itself was counted as a
-   * Click, so if it was the latest one its Capture is deleted first.
+   * The user clicked the stop icon (the Dock icon on macOS, the tray icon on Windows): stop if
+   * recording. That click was itself counted as a Click, so if it was the latest one its Capture
+   * is deleted first.
    */
-  handleDockActivate(): Promise<void>
+  handleStopIconClick(): Promise<void>
   setShortcutOk(ok: boolean): void
   /** Releases the click hook on quit, without touching the window. */
   dispose(): void
@@ -68,7 +72,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
     if (click.time - lastCounted < DEBOUNCE_MS) return
     lastCounted = click.time
     update({ count: status.count + 1 })
-    deps.setBadge(String(status.count))
+    deps.showCount(String(status.count))
 
     const files = deps.capture(click)
     last = { click, files }
@@ -83,7 +87,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
       deps.clicks.start(handleClick)
     } catch (err) {
       deps.clicks.stop()
-      deps.setBadge('')
+      deps.showCount('')
       update({
         phase: 'idle',
         error: `Could not listen for clicks: ${err instanceof Error ? err.message : String(err)}`
@@ -93,7 +97,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
     }
     lastCounted = Number.NEGATIVE_INFINITY
     last = null
-    deps.setBadge('0')
+    deps.showCount('0')
     update({ phase: 'recording' })
   }
 
@@ -101,7 +105,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
     if (status.phase === 'idle') return
     clearStartTimer()
     deps.clicks.stop()
-    deps.setBadge('')
+    deps.showCount('')
     update({ phase: 'idle', error: error ?? null })
     deps.showWindow()
   }
@@ -132,10 +136,10 @@ export function createRecorder(deps: RecorderDeps): Recorder {
       else stop()
     },
 
-    async handleDockActivate() {
+    async handleStopIconClick() {
       if (status.phase === 'idle') return
       const latest = last
-      if (latest && deps.now() - latest.click.time < DOCK_CLICK_WINDOW_MS) {
+      if (latest && deps.now() - latest.click.time < STOP_ICON_CLICK_WINDOW_MS) {
         last = null
         update({ count: Math.max(0, status.count - 1) })
         try {
@@ -154,7 +158,7 @@ export function createRecorder(deps: RecorderDeps): Recorder {
     dispose() {
       clearStartTimer()
       deps.clicks.stop()
-      deps.setBadge('')
+      deps.showCount('')
     }
   }
 }

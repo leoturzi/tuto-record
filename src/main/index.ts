@@ -9,6 +9,7 @@ import { createElectronPermissionService } from './permissionsElectron'
 import { createClickListener } from './clickListener'
 import { createElectronCapturer, removeFile } from './captureElectron'
 import { createRecorder } from './recorder'
+import { createRecordingTray } from './tray.windows'
 import { registerStopShortcut, unregisterShortcuts } from './shortcut'
 import { createWindows } from './windows'
 import { installMenu } from './menu'
@@ -69,12 +70,20 @@ app.whenReady().then(async () => {
     startRecorder: () => recorder.start()
   })
 
+  // macOS: the Dock badge shows the Capture count, and a click on the Dock icon stops the
+  // Recording. Windows: there is no Dock, so a tray icon does both (its tooltip shows the count).
+  const tray = IS_WINDOWS ? createRecordingTray(() => void recorder.handleStopIconClick()) : null
+  function showCount(text: string): void {
+    if (IS_MAC) app.dock?.setBadge(text)
+    if (IS_WINDOWS) tray?.showCount(text)
+  }
+
   const recorder = createRecorder({
     checkReady: () => tutorialRecording.checkReady(),
     clicks: createClickListener(),
     hideWindow: () => windows.hideAll(),
     showWindow: () => windows.showMain(),
-    setBadge: (text) => app.dock?.setBadge(text),
+    showCount,
     capture: async (click) => {
       const files = await capturer(click)
       if (debug) console.log(`CAPTURE ${click.x},${click.y} ${files.join(' ')}`)
@@ -120,11 +129,14 @@ app.whenReady().then(async () => {
   }, 1500)
   app.on('before-quit', () => clearInterval(onboarding))
 
-  // A Dock icon click while recording stops the Recording; otherwise it just shows the window.
-  app.on('activate', () => {
-    if (recorder.getStatus().phase === 'idle') windows.showMain()
-    else void recorder.handleDockActivate()
-  })
+  // macOS: a Dock icon click while recording stops the Recording; otherwise it just shows the
+  // window. Windows: there is no `activate` event; the tray icon's click does the stopping.
+  if (IS_MAC) {
+    app.on('activate', () => {
+      if (recorder.getStatus().phase === 'idle') windows.showMain()
+      else void recorder.handleStopIconClick()
+    })
+  }
 
   app.on('before-quit', () => recorder.dispose())
   app.on('will-quit', unregisterShortcuts)
