@@ -1,6 +1,6 @@
 # tuto-record: instructions for Claude
 
-An Electron + TypeScript macOS app that saves a screenshot of every display on each left click. Start with [README.md](README.md) for what it does, [src/README.md](src/README.md) for how to build and run it, and with [GLOSSARY.md](GLOSSARY.md) for the vocabulary (Projects folder, Project, Group, Tutorial, Recording, Click, Capture, Screenshot, Marker). Use those terms in code, comments, UI text and docs.
+An Electron + TypeScript app for macOS and Windows that saves a screenshot of every display on each left click. Start with [README.md](README.md) for what it does, [src/README.md](src/README.md) for how to build and run it, and with [GLOSSARY.md](GLOSSARY.md) for the vocabulary (Projects folder, Project, Group, Tutorial, Recording, Click, Capture, Screenshot, Marker). Use those terms in code, comments, UI text and docs.
 
 ## Documentation rule
 
@@ -57,8 +57,11 @@ Follow-up changes to an open pull request go on its branch, as new commits.
 
 ## Things that are easy to get wrong
 
-- **Test permissions only with the packaged app.** `npm run dev` runs the stock Electron app, which can inherit permissions from whatever launched it. See [src/README.md](src/README.md#run).
-- **Launch the app through `open`** (for example `open -n --env TUTO_DEBUG=1 …`), not by running the binary directly, or macOS attributes permissions to your shell.
-- **Builds are ad-hoc signed, so every rebuild invalidates permissions.** Reset them with `tccutil` and grant again. [src/README.md](src/README.md#troubleshooting) has the commands.
+- **Test permissions only with the packaged app (macOS).** `npm run dev` runs the stock Electron app, which can inherit permissions from whatever launched it. See [src/README.md](src/README.md#run).
+- **Launch the app through `open` (macOS)** (for example `open -n --env TUTO_DEBUG=1 …`), not by running the binary directly, or macOS attributes permissions to your shell.
+- **macOS builds are ad-hoc signed, so every rebuild invalidates permissions.** Reset them with `tccutil` and grant again. [src/README.md](src/README.md#troubleshooting) has the commands.
 - **This Mac's Node runs as x64 (Rosetta).** The arm64 app needs the arm64 binaries of `sharp`, `koffi` and Electron installed by hand. [src/README.md](src/README.md#setup) has the commands.
+- **Build Windows packages on Windows or in GitHub Actions, never in WSL.** A Windows package needs a Windows Node, so that npm installs the Windows binaries (`sharp`, `uiohook-napi`). [src/README.md](src/README.md#setup) has the steps.
+- **`screen.screenToDipPoint` exists only on Windows and Linux.** Call it behind `IS_WINDOWS`, never on macOS.
+- **A platform's `files` in `electron-builder.yml` replaces a top-level `files`** for the app's own files, so the allow-list lives under both `mac:` and `win:`. A top-level list would silently stop applying and pack the whole project folder. [src/README.md](src/README.md#build-and-install) says how to check a package.
 - Do not commit screenshots or the test output folder (`firsttuto/` is ignored).
