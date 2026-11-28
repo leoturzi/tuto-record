@@ -1,0 +1,96 @@
+# Builds the macOS and Windows packages from the same commit, and on a version tag drafts the
+# GitHub Release with both. See "Publish a release" in src/README.md.
+name: Release
+
+on:
+  # A tag like v0.4.0 builds both packages and drafts a Release.
+  push:
+    tags: ['v*']
+    # Test builds from a branch: artifacts only, no Release. Windows only (the macOS runner costs
+    # ten times as much, and the macOS build is made on a Mac). `workflow_dispatch` below only
+    # shows up once this file is on `main`, so a push is how a branch gets its first build.
+    branches: ['feat/**', 'claude/**']
+  # Build both packages by hand (Actions tab → Release → Run workflow). Artifacts only.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The one Node version used to build; keep it in step with "Setup" in src/README.md.
+  NODE_VERSION: '22'
+
+jobs:
+  mac:
+    # Not on a plain branch push (see above).
+    if: github.event_name != 'push' || github.ref_type == 'tag'
+    runs-on: macos-14 # Apple Silicon, so npm installs the arm64 binaries; no Rosetta steps.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run build:mac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tuto-record-mac
+          path: dist/*.dmg
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run build:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tuto-record-windows
+          path: dist/*.exe
+          if-no-files-found: error
+
+  release:
+    # Only for a version tag. The Release is a draft: write the notes (a macOS and a Windows
+    # section) before publishing it.
+    if: github.ref_type == 'tag'
+    needs: [mac, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag must match the version in package.json
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json ($version)." >&2
+            exit 1
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Checksums
+        working-directory: artifacts
+        run: sha256sum * | tee SHA256SUMS.txt
+      - name: Draft the Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          {
+            printf '## macOS\n\nTODO\n\n## Windows\n\nTODO\n\n## Install\n\nTODO\n\n## Checksums\n\n'
+            printf '```\n'
+            cat artifacts/SHA256SUMS.txt
+            printf '```\n'
+          } > notes.md
+          gh release create "$TAG" artifacts/*.dmg artifacts/*.exe \
+            --draft \
+            --title "tuto-record ${TAG#v}" \
+            --notes-file notes.md
