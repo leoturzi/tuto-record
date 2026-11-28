@@ -11,9 +11,13 @@ How to build, install, run and troubleshoot tuto-record, and where the code live
 | [`preload`](preload/README.md)   | The bridge that exposes `window.api` to the renderer                                                                                        |
 | [`shared`](shared/README.md)     | The IPC contract (channels and types), paths, and the name and image rules, used by all three                                               |
 
-The app icons and signing resources are in [`../build`](../build/README.md) and [`../resources`](../resources/README.md). Unit tests are in `tests/` at the project root; each folder's README says which test covers which module. Each README documents its own folder only; the rule is in [CLAUDE.md](../CLAUDE.md).
+The app icons and signing resources are in [`../build`](../build/README.md) and [`../resources`](../resources/README.md). The release workflow is in [`../.github`](../.github/README.md). Unit tests are in `tests/` at the project root; each folder's README says which test covers which module. Each README documents its own folder only; the rule is in [CLAUDE.md](../CLAUDE.md).
 
 ## Setup
+
+Use Node 22 (the LTS the release workflow builds with) and npm.
+
+### macOS
 
 ```bash
 npm install
@@ -31,6 +35,20 @@ npm_config_arch=arm64 npx install-electron
 
 Using an arm64 Node avoids both steps.
 
+### Windows
+
+Use PowerShell or Command Prompt on Windows itself, **not WSL**: a Windows package must be built with a Windows Node, so that npm installs the Windows binaries (`sharp`, `uiohook-napi`).
+
+```powershell
+npm ci
+```
+
+```powershell
+npm run dev
+```
+
+The Windows package is also built by GitHub Actions (see [`.github`](../.github/README.md)), so you do not need a Windows machine to get one.
+
 ## Scripts
 
 | Command                | What it does                           |
@@ -38,6 +56,7 @@ Using an arm64 Node avoids both steps.
 | `npm run dev`          | Start in development mode              |
 | `npm run build:unpack` | Build `dist/mac-arm64/tuto-record.app` |
 | `npm run build:mac`    | Build the `.app` and a `.dmg`          |
+| `npm run build:win`    | Build the portable `.exe` (x64)        |
 | `npm run typecheck`    | Type-check main, preload and renderer  |
 | `npm run lint`         | ESLint and Prettier                    |
 | `npm test`             | Unit tests (Vitest)                    |
@@ -72,27 +91,33 @@ npm run build:mac
 
 Open `dist/tuto-record-0.3.2.dmg` and drag **tuto-record** into **Applications**. The app is ad-hoc signed (by `build/adhocSign.cjs`), not notarized, so macOS blocks the first launch of a copy that was downloaded or sent to you. On macOS 15 (Sequoia) and later, open it once and then press **Open Anyway** under System Settings → Privacy & Security (right-click → **Open** no longer works there); on macOS 14 and earlier, right-click the app and choose **Open**. A copy you built yourself is not quarantined and opens normally.
 
-**What goes into the app.** `files` in [`electron-builder.yml`](../electron-builder.yml) is an allow-list: `out/**`, `resources/**` and `package.json`, plus the production `node_modules` that electron-builder adds itself. Anything else in the project folder stays out, including local folders such as test recordings with screenshots. If the app needs a new file at runtime, add it to the list; do not replace the list with exclusions. Check the result before publishing:
+`npm run build:win` builds `dist/tuto-record-<version>.exe`, a portable app for Windows 10 and 11 (x64): one file you run, with nothing to install (an installer is planned for a later version). It is not signed, so Windows SmartScreen warns on the first run (**More info** → **Run anyway**). Build it on Windows, or let [GitHub Actions](../.github/README.md) do it.
+
+**What goes into the app.** `files` in [`electron-builder.yml`](../electron-builder.yml) is an allow-list: `out/**`, `resources/**` and `package.json`, plus the production `node_modules` that electron-builder adds itself, minus the binaries of the other platform. Anything else in the project folder stays out, including local folders such as test recordings with screenshots. If the app needs a new file at runtime, add it to the list; do not replace the list with exclusions.
+
+**The list is under `mac:` and `win:`, not at the top.** A platform's `files` replaces a top-level `files` (only the `node_modules` patterns of the two are merged), so a top-level allow-list would stop applying without an error, and the whole project folder would be packed. So each platform holds the whole list: keep the allow-list part identical in both. Each platform also excludes the other's native binaries (`sharp`, `koffi`, `uiohook-napi`); Windows leaves out `koffi` entirely, because only the macOS code calls it.
+
+Check the result before publishing:
 
 ```bash
 npx asar list dist/mac-arm64/tuto-record.app/Contents/Resources/app.asar | grep -v '^/node_modules'
 ```
 
-Only `out`, `resources` and `package.json` should appear.
+```powershell
+npx asar list dist\win-unpacked\resources\app.asar | Select-String -NotMatch '^[\\/]node_modules'
+```
+
+Only `out`, `resources` and `package.json` should appear. The only `.node` file next to the app should be `uiohook-napi/prebuilds/darwin-arm64` on macOS and `win32-x64` on Windows (and `sharp`'s own binaries).
 
 The `.app` is about 290 MB and the `.dmg` about 116 MB. Most of it is Electron itself (the Chromium framework alone is about 250 MB), which any Electron app carries. The build keeps only the English language files and excludes the binaries for other platforms and for Intel Macs.
 
 ### Publish a release
 
-Releases are how people get the app: a GitHub Release with the `.dmg` attached, tagged `v<version>` on `main`. After the version bump is merged:
+Releases are how people get the app: a GitHub Release tagged `v<version>` on `main`, with the macOS `.dmg` and the Windows `.exe` attached, built from the same commit by the [release workflow](../.github/README.md). After the version bump is merged:
 
-```bash
-git switch main && git pull && npm run build:mac
-```
-
-```bash
-gh release create v0.3.2 dist/tuto-record-0.3.2.dmg --target main --title "tuto-record 0.3.2" --notes-file notes.md
-```
+1. Tag and push: `git switch main && git pull && git tag v0.4.0 && git push origin v0.4.0`.
+2. Wait for the workflow (Actions tab → Release). It builds both packages and drafts the Release with both files and their checksums. It refuses a tag that does not match `package.json`.
+3. Open the draft, replace the `TODO`s with the notes below, and publish it.
 
 There is one version number for every platform (see [CLAUDE.md](../CLAUDE.md#versions-and-releases)), so the notes say what changed on each platform, in its own section:
 
@@ -111,7 +136,7 @@ There is one version number for every platform (see [CLAUDE.md](../CLAUDE.md#ver
 
 ## Checksums
 
-(the SHA-256 of each file: `shasum -a 256 dist/*.dmg`)
+(the workflow fills in the SHA-256 of each file)
 ```
 
 ## Troubleshooting

@@ -2,15 +2,11 @@ appId: com.tuto-record.app
 productName: tuto-record
 directories:
   buildResources: build
-files:
-  # Allow-list: only these ship, plus the production node_modules electron-builder adds itself.
-  - out/**
-  - resources/**
-  - package.json
-  # Binaries for other architectures and platforms.
-  - '!**/node_modules/@img/*-darwin-x64/**'
-  - '!**/node_modules/@koromix/koffi-darwin-x64/**'
-  - '!**/node_modules/uiohook-napi/prebuilds/{darwin-x64,linux-arm64,linux-loong64,linux-x64,win32-arm64,win32-x64}/**'
+# `files` is set per platform, not here: a platform's `files` replaces a top-level one for the
+# app's own files (only node_modules patterns are merged), so a top-level allow-list would
+# silently stop applying. Each list is an allow-list: only `out`, `resources` and `package.json`
+# ship, plus the production node_modules electron-builder adds itself, minus the binaries of
+# other platforms and architectures. Keep the allow-list part identical in both.
 asarUnpack:
   - resources/**
   - '**/*.node'
@@ -30,6 +26,42 @@ mac:
   entitlements: build/entitlements.mac.plist
   entitlementsInherit: build/entitlements.mac.plist
   notarize: false
+  files:
+    - out/**
+    - resources/**
+    - package.json
+    # Linux binaries ship in no installer.
+    - '!**/node_modules/@img/*-linux*/**'
+    - '!**/node_modules/@koromix/koffi-linux-*/**'
+    - '!**/node_modules/uiohook-napi/prebuilds/{linux-arm64,linux-loong64,linux-x64}/**'
+    # macOS: Apple Silicon only.
+    - '!**/node_modules/@img/*-darwin-x64/**'
+    - '!**/node_modules/@img/*-win32-*/**'
+    - '!**/node_modules/@koromix/koffi-darwin-x64/**'
+    - '!**/node_modules/@koromix/koffi-win32-*/**'
+    - '!**/node_modules/uiohook-napi/prebuilds/{darwin-x64,win32-arm64,win32-x64}/**'
+win:
+  # One file you run, nothing to install (an installer is planned for a later version).
+  target:
+    - target: portable
+      arch: x64
+  icon: build/icon.ico
+  files:
+    - out/**
+    - resources/**
+    - package.json
+    # Linux binaries ship in no installer.
+    - '!**/node_modules/@img/*-linux*/**'
+    - '!**/node_modules/@koromix/koffi-linux-*/**'
+    - '!**/node_modules/uiohook-napi/prebuilds/{linux-arm64,linux-loong64,linux-x64}/**'
+    # Windows: x64 only. koffi is macOS only (it calls CoreGraphics), so its binaries stay out;
+    # `screenAccess.mac.ts` loads it only when called.
+    - '!**/node_modules/@img/*-darwin-*/**'
+    - '!**/node_modules/@img/*-win32-{arm64,ia32}/**'
+    - '!**/node_modules/@koromix/**'
+    - '!**/node_modules/uiohook-napi/prebuilds/{darwin-arm64,darwin-x64,win32-arm64}/**'
+portable:
+  artifactName: ${name}-${version}.${ext}
 dmg:
   artifactName: ${name}-${version}.${ext}
   format: UDBZ
