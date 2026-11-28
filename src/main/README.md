@@ -29,6 +29,29 @@ Everything privileged lives here: permissions, the global click hook, screen cap
 3. [`capture.ts`](capture.ts) asks for the selected Tutorial's folder, grabs every display with one `desktopCapturer` call, resizes each image to the display's real pixel size, draws the Watermark on every image and the Marker on the clicked display's image, and writes one PNG per display.
 4. The recorder pushes the new state to the main window (`recorder:state`). If the capture throws, the recorder stops with the error and `index.ts` shows a notification.
 
+## macOS and Windows
+
+The app runs on macOS and Windows from the same code. Where the two differ, the difference is always visible in the code, under three rules:
+
+1. **Only `platform.ts` reads `process.platform`.** It exports `IS_MAC` and `IS_WINDOWS`. Code checks one of them by name, and never uses "not macOS" to mean Windows or the other way round.
+2. **Every platform check has a comment saying what each platform does and why**, for example `// macOS: the Dock icon stops a Recording. Windows: there is no Dock, so the tray icon does.`
+3. **A file used on only one platform is named for it: `*.mac.ts` or `*.windows.ts`.** Its first line says so.
+
+> **The `.mac.ts` and `.windows.ts` suffixes are only names.** Unlike Go (`_windows.go`) or React Native (`.ios.js`), nothing here picks files by their suffix: the build is the same on both platforms, and both kinds of file ship in both installers. The code chooses at runtime, with `if (IS_MAC)` or `if (IS_WINDOWS)` from `platform.ts`, which one to call. So a `.windows.ts` file must be safe to import on macOS and a `.mac.ts` file on Windows: no platform-only call may run when the module loads.
+
+The renderer never checks the platform. Labels that differ (Finder or File Explorer, Trash or Recycle Bin, the Stop shortcut) come from the main process.
+
+Every difference, and the file it lives in:
+
+| What                    | macOS                                              | Windows                                        | Where                                                         |
+| ----------------------- | -------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------- |
+| Permissions             | Accessibility and Screen Recording must be granted | None needed; the permission screen never shows | `permissions.ts`, `permissionsElectron.ts`, `screenAccess.ts` |
+| Closing the last window | The app keeps running, as macOS apps do            | The app quits                                  | `index.ts`                                                    |
+| Window icon             | Taken from the app bundle                          | Set on each window                             | `windows.ts`                                                  |
+| Dock icon in dev mode   | Set by hand, or Electron's would show              | No Dock                                        | `index.ts`                                                    |
+
+Until the Windows version is done, some of these still use `process.platform` directly; they move to `platform.ts` as part of that work.
+
 ## Modules
 
 ### `index.ts` — wiring and lifecycle

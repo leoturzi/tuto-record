@@ -50,6 +50,8 @@ Follow-up changes to an open pull request go on its branch, as new commits.
 ## Code conventions
 
 - **Testable core, thin Electron glue.** Put logic in a module that takes its dependencies as arguments, and put the real Electron or OS calls in a small separate file. Unit tests use fakes and never import `electron`. Details and examples: [src/main/README.md](src/main/README.md).
+- **macOS and Windows differences are always explicit.** Only `src/main/platform.ts` reads `process.platform`; code checks `IS_MAC` or `IS_WINDOWS` by name, never "not macOS". Every platform check has a comment saying what each platform does and why. A file used on one platform only is named `*.mac.ts` or `*.windows.ts`.
+- **The `.mac.ts` and `.windows.ts` suffixes are only names.** Nothing selects files by suffix (unlike Go or React Native): both kinds ship in both installers, and the code picks at runtime with `IS_MAC` or `IS_WINDOWS`. So each such file must be safe to import on the other platform. When you add, remove or change a difference, update the table in [src/main/README.md](src/main/README.md#macos-and-windows).
 - IPC goes through the typed contract in `src/shared/ipc.ts` and the preload script. Validate anything arriving from the renderer in the main process.
 - Add tests with the code. Run `npm run typecheck`, `npm run lint` and `npm test` before calling work done.
 
