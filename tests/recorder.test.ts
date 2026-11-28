@@ -29,7 +29,7 @@ function setup(overrides: Partial<RecorderDeps> = {}): {
     clicks,
     hideWindow: vi.fn(),
     showWindow: vi.fn(),
-    setBadge: vi.fn(),
+    showCount: vi.fn(),
     capture: vi.fn(async (c: ClickEvent) => [`/out/${c.time}_d1.png`]),
     deleteFiles: vi.fn(async () => {}),
     now: vi.fn(() => 0),
@@ -63,7 +63,7 @@ describe('start', () => {
     vi.advanceTimersByTime(START_DELAY_MS)
     expect(clicks.start).toHaveBeenCalledTimes(1)
     expect(recorder.getStatus().phase).toBe('recording')
-    expect(deps.setBadge).toHaveBeenLastCalledWith('0')
+    expect(deps.showCount).toHaveBeenLastCalledWith('0')
   })
 
   it('does not start when not ready, and shows the reason', async () => {
@@ -96,7 +96,7 @@ describe('start', () => {
     expect(recorder.getStatus().phase).toBe('idle')
     expect(recorder.getStatus().error).toMatch(/no access/)
     expect(deps.showWindow).toHaveBeenCalled()
-    expect(deps.setBadge).toHaveBeenLastCalledWith('')
+    expect(deps.showCount).toHaveBeenLastCalledWith('')
   })
 
   it('can be stopped before the delay ends, and never starts listening', async () => {
@@ -129,7 +129,7 @@ describe('counting clicks', () => {
     click(1000)
     click(2000)
     expect(recorder.getStatus().count).toBe(2)
-    expect(deps.setBadge).toHaveBeenLastCalledWith('2')
+    expect(deps.showCount).toHaveBeenLastCalledWith('2')
     expect(deps.capture).toHaveBeenCalledTimes(2)
   })
 
@@ -181,7 +181,7 @@ describe('stop', () => {
     click(1000)
     recorder.stop()
     expect(clicks.stop).toHaveBeenCalled()
-    expect(deps.setBadge).toHaveBeenLastCalledWith('')
+    expect(deps.showCount).toHaveBeenLastCalledWith('')
     expect(deps.showWindow).toHaveBeenCalledTimes(1)
     expect(recorder.getStatus()).toMatchObject({ phase: 'idle', count: 1, error: null })
   })
@@ -201,7 +201,7 @@ describe('stop', () => {
   })
 })
 
-describe('shortcut and Dock click', () => {
+describe('shortcut and stop-icon click', () => {
   it('the shortcut only shows the window when idle, and never starts', async () => {
     const { recorder, deps } = setup()
     recorder.handleShortcut()
@@ -228,17 +228,17 @@ describe('shortcut and Dock click', () => {
     expect(clicks.start).not.toHaveBeenCalled()
   })
 
-  it('a Dock click stops a Recording and shows the window', async () => {
+  it('a stop-icon click stops a Recording and shows the window', async () => {
     const { recorder, deps, startAndWait } = setup()
     await startAndWait()
-    await recorder.handleDockActivate()
+    await recorder.handleStopIconClick()
     expect(recorder.getStatus().phase).toBe('idle')
     expect(deps.showWindow).toHaveBeenCalledTimes(1)
   })
 
-  it('a Dock click while idle does nothing', async () => {
+  it('a stop-icon click while idle does nothing', async () => {
     const { recorder, deps } = setup()
-    await recorder.handleDockActivate()
+    await recorder.handleStopIconClick()
     expect(deps.showWindow).not.toHaveBeenCalled()
   })
 })
@@ -268,7 +268,7 @@ describe('captures', () => {
   })
 })
 
-describe('Dock click after a Click', () => {
+describe('stop-icon click after a Click', () => {
   it('deletes the latest Capture and does not count it', async () => {
     const now = vi.fn(() => 1500)
     const { recorder, deps, click, startAndWait } = setup({ now })
@@ -276,7 +276,7 @@ describe('Dock click after a Click', () => {
     click(1000)
     click(2000)
     now.mockReturnValue(2100)
-    await recorder.handleDockActivate()
+    await recorder.handleStopIconClick()
 
     expect(deps.deleteFiles).toHaveBeenCalledTimes(1)
     expect(deps.deleteFiles).toHaveBeenCalledWith(['/out/2000_d1.png'])
@@ -293,23 +293,23 @@ describe('Dock click after a Click', () => {
     })
     await startAndWait()
     click(1000)
-    const dock = recorder.handleDockActivate()
+    const stopIcon = recorder.handleStopIconClick()
     await vi.advanceTimersByTimeAsync(0)
     expect(deps.deleteFiles).not.toHaveBeenCalled()
     expect(recorder.getStatus().phase).toBe('recording')
 
     finish(['/out/a.png', '/out/b.png'])
-    await dock
+    await stopIcon
     expect(deps.deleteFiles).toHaveBeenCalledWith(['/out/a.png', '/out/b.png'])
     expect(recorder.getStatus().phase).toBe('idle')
   })
 
-  it('keeps the Capture when the last Click was long before the Dock click', async () => {
+  it('keeps the Capture when the last Click was long before the stop-icon click', async () => {
     const now = vi.fn(() => 5000)
     const { recorder, deps, click, startAndWait } = setup({ now })
     await startAndWait()
     click(1000)
-    await recorder.handleDockActivate()
+    await recorder.handleStopIconClick()
     expect(deps.deleteFiles).not.toHaveBeenCalled()
     expect(recorder.getStatus().count).toBe(1)
   })
@@ -324,14 +324,14 @@ describe('Dock click after a Click', () => {
     })
     await startAndWait()
     click(1000)
-    await recorder.handleDockActivate()
+    await recorder.handleStopIconClick()
     expect(recorder.getStatus().phase).toBe('idle')
   })
 
   it('has nothing to delete when no Click was counted', async () => {
     const { recorder, deps, startAndWait } = setup()
     await startAndWait()
-    await recorder.handleDockActivate()
+    await recorder.handleStopIconClick()
     expect(deps.deleteFiles).not.toHaveBeenCalled()
     expect(recorder.getStatus().phase).toBe('idle')
   })
