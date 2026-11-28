@@ -94,7 +94,25 @@ git switch main && git pull && npm run build:mac
 gh release create v0.3.2 dist/tuto-record-0.3.2.dmg --target main --title "tuto-record 0.3.2" --notes-file notes.md
 ```
 
-The notes say what changed, repeat the install steps from the [project README](../README.md#install) (including **Open Anyway** on macOS 15), and give the dmg's SHA-256 (`shasum -a 256 dist/*.dmg`).
+There is one version number for every platform (see [CLAUDE.md](../CLAUDE.md#versions-and-releases)), so the notes say what changed on each platform, in its own section:
+
+```md
+## macOS
+
+- Fixed … (or: No changes. You don't need to update.)
+
+## Windows
+
+- Fixed … (or: No changes. You don't need to update.)
+
+## Install
+
+(the install steps from the project README, including Open Anyway on macOS 15)
+
+## Checksums
+
+(the SHA-256 of each file: `shasum -a 256 dist/*.dmg`)
+```
 
 ## Troubleshooting
 

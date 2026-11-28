@@ -40,6 +40,13 @@ Every change, however small (code, docs, config), goes through a branch and a pu
 
 Follow-up changes to an open pull request go on its branch, as new commits.
 
+## Versions and releases
+
+- **One version number for every platform.** A version names one snapshot of the code, and every release ships the installers for all platforms built from it. Never give macOS and Windows separate version numbers or tags.
+- **Release notes are split by platform.** Each release's notes have a **macOS** section and a **Windows** section. A platform with nothing new says so plainly ("No changes. You don't need to update."), so its users know they can skip the release.
+- **Say which platform a change is for.** A pull request that only affects one platform says so in its title or description, so the release notes can be written from the pull requests.
+- The release steps and the notes template are in [src/README.md](src/README.md#publish-a-release).
+
 ## Code conventions
 
 - **Testable core, thin Electron glue.** Put logic in a module that takes its dependencies as arguments, and put the real Electron or OS calls in a small separate file. Unit tests use fakes and never import `electron`. Details and examples: [src/main/README.md](src/main/README.md).
