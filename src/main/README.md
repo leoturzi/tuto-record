@@ -10,7 +10,7 @@ Everything privileged lives here: permissions, the global click hook, screen cap
                 │ main and Settings windows, menu.ts the menus                     │
                 └──────────────────────────────────────────────────────────────────┘
  permissions.ts ─────┐                                            ┌── clickListener.ts (uiohook)
- (+ permissionsElectron, screenAccess)                            │   emits Clicks (click.ts)
+ (+ permissionsElectron, screenAccess.mac)                          │   emits Clicks (click.ts)
  settings.ts ────────┤          ┌──────────────────┐   ┌─────────┐│
  (+ folderCheck.ts)  ├─ ipc.ts ─┤ tutorialRecording├───┤ recorder├┤
  projects.ts ────────┤          │ (readiness,      │   │ state   │└── capture function ── capture.ts
@@ -43,14 +43,16 @@ The renderer never checks the platform. Labels that differ (Finder or File Explo
 
 Every difference, and the file it lives in:
 
-| What                    | macOS                                              | Windows                                        | Where                                                         |
-| ----------------------- | -------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------- |
-| Permissions             | Accessibility and Screen Recording must be granted | None needed; the permission screen never shows | `permissions.ts`, `permissionsElectron.ts`, `screenAccess.ts` |
-| Closing the last window | The app keeps running, as macOS apps do            | The app quits                                  | `index.ts`                                                    |
-| Window icon             | Taken from the app bundle                          | Set on each window                             | `windows.ts`                                                  |
-| Dock icon in dev mode   | Set by hand, or Electron's would show              | No Dock                                        | `index.ts`                                                    |
-| Stop icon               | Clicking the Dock icon stops a Recording           | Clicking the tray icon stops a Recording       | `index.ts`, `tray.windows.ts`                                 |
-| Capture count           | The Dock badge                                     | The tray icon's tooltip                        | `index.ts`, `tray.windows.ts`                                 |
+| What                    | macOS                                                   | Windows                                               | Where                                                             |
+| ----------------------- | ------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------- |
+| Permissions             | Accessibility and Screen Recording must be granted      | None needed; the permission screen never shows        | `permissions.ts`, `permissionsElectron.ts`, `screenAccess.mac.ts` |
+| Closing the last window | The app keeps running, as macOS apps do                 | The app quits                                         | `index.ts`                                                        |
+| Window icon             | Taken from the app bundle                               | Set on each window                                    | `windows.ts`                                                      |
+| Dock icon in dev mode   | Set by hand, or Electron's would show                   | No Dock                                               | `index.ts`                                                        |
+| Stop icon               | Clicking the Dock icon stops a Recording                | Clicking the tray icon stops a Recording              | `index.ts`, `tray.windows.ts`                                     |
+| Capture count           | The Dock badge                                          | The tray icon's tooltip                               | `index.ts`, `tray.windows.ts`                                     |
+| Stop shortcut           | `Control+Option+Command+R` (⌃⌥⌘R)                       | `Control+Alt+Shift+R`                                 | `platform.ts`, `shortcut.ts`                                      |
+| Application menu        | App menu (About, Settings… ⌘, Hide, Quit), Edit, Window | File (Settings… Ctrl+, Quit) and Edit, shown with Alt | `menu.ts`, `windows.ts`                                           |
 
 A lint rule fails the build if anything but `platform.ts` reads `process.platform`.
 
@@ -58,7 +60,7 @@ A lint rule fails the build if anything but `platform.ts` reads `process.platfor
 
 ### `platform.ts` — which platform this is
 
-Exports `IS_MAC` and `IS_WINDOWS`, computed once from `process.platform`. It is the only file that reads it (a lint rule enforces that), and the rules for using the two flags are in [macOS and Windows](#macos-and-windows). Nothing to test: it has no logic.
+Exports `IS_MAC` and `IS_WINDOWS`, computed once from `process.platform`, and `STOP_SHORTCUT_ACCELERATOR`, the Stop shortcut for the running platform. It is the only file that reads `process.platform` (a lint rule enforces that), and the rules for using the two flags are in [macOS and Windows](#macos-and-windows). Nothing to test: it has no logic.
 
 ### `index.ts` — wiring and lifecycle
 
@@ -96,7 +98,7 @@ Thin Electron glue: no unit test; checked by hand.
 
 ### `menu.ts` — menus
 
-- `installMenu(openSettings)`: the application menu with **Settings… ⌘,**. **It keeps the standard Edit menu on purpose:** on macOS, ⌘C, ⌘V, ⌘A and ⌘Z in text fields (the sidebar's name fields) only work through the Edit menu's roles.
+- `installMenu(openSettings)`: the application menu with **Settings…**. On macOS it is the app menu (About, Settings… ⌘,, Hide, Quit) with Edit and Window. On Windows the `appMenu`, `services` and `hide` roles do not exist, so it is a **File** menu (Settings… Ctrl+,, Quit) and Edit, and the menu bar stays hidden until Alt is pressed (`autoHideMenuBar` in `windows.ts`). **Both keep the standard Edit menu on purpose:** ⌘C, ⌘V, ⌘A and ⌘Z in text fields (the sidebar's name fields) only work through the Edit menu's roles on macOS.
 - `showRowActions(sender, x, y)`: the native ⋯ menu of a sidebar row (Rename, Move to Trash), and `showCreateActions(sender, x, y)`: the native + menu of a Project or Group row (New Tutorial, New Group). Both resolve to the choice, or `null` when the menu closes without one.
 
 ### `ipc.ts` — the renderer's door
@@ -105,11 +107,11 @@ Thin Electron glue: no unit test; checked by hand.
 
 ### Permissions
 
-| File                                               | Role                                                                                           |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| [`permissions.ts`](permissions.ts)                 | Pure service: `getStatus()`, `requestNext()`, `openSettings(kind)`. Dependencies are injected. |
-| [`permissionsElectron.ts`](permissionsElectron.ts) | Supplies the real `systemPreferences`, `shell` and screen-access calls.                        |
-| [`screenAccess.ts`](screenAccess.ts)               | Calls CoreGraphics `CGRequestScreenCaptureAccess()` through `koffi`.                           |
+| File                                               | Role                                                                                                                                                              |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`permissions.ts`](permissions.ts)                 | Pure service: `getStatus()`, `requestNext()`, `openSettings(kind)`. Dependencies are injected.                                                                    |
+| [`permissionsElectron.ts`](permissionsElectron.ts) | Supplies the real `systemPreferences`, `shell` and screen-access calls.                                                                                           |
+| [`screenAccess.mac.ts`](screenAccess.mac.ts)       | macOS only: calls CoreGraphics `CGRequestScreenCaptureAccess()` through `koffi`, which it loads only when called (so importing the file on Windows does nothing). |
 
 Two permissions are needed on macOS: **Accessibility** (to hear Clicks) and **Screen Recording** (to read pixels). On other platforms everything is reported as granted.
 
@@ -197,10 +199,12 @@ idle ──start()──► starting ──(300 ms)──► recording
 
 ### Click source
 
-| File                                   | Role                                                                              |
-| -------------------------------------- | --------------------------------------------------------------------------------- |
-| [`click.ts`](click.ts)                 | `ClickEvent`, `ClickSource` interface and `toClick()`, the left-button filter.    |
-| [`clickListener.ts`](clickListener.ts) | The real `ClickSource` on `uIOhook`. Only start it once Accessibility is granted. |
+| File                                   | Role                                                                                                                                                         |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`click.ts`](click.ts)                 | `ClickEvent`, `ClickSource` interface, `toClick()` (the left-button filter) and `inDip()` (applies a point converter to a Click's position).                 |
+| [`clickListener.ts`](clickListener.ts) | The real `ClickSource` on `uIOhook`. Only start it once Accessibility is granted. With `TUTO_DEBUG=1` it logs `CLICK hook=… cursor=… dip=…` for every Click. |
+
+**Click positions on Windows are not converted yet.** Captures use the hook's `x, y` as it is. The `TUTO_DEBUG=1` line compares it with the cursor's position in points to find out whether the hook reports physical pixels on a scaled display (150% and similar). If it does, `clickListener.ts` will pass `screen.screenToDipPoint` to `inDip()` on Windows (it exists only on Windows and Linux) and the table above gets a row for it.
 
 ### Capture
 
@@ -252,7 +256,7 @@ The window shows a Tutorial's images through a custom scheme, `tuto-image://`, i
 
 ### `shortcut.ts`
 
-Registers `Control+Alt+Command+R` with `globalShortcut` (`registerStopShortcut`). It returns `false` when another app already owns the key; the recorder then reports `shortcutOk: false` and the UI says to stop with the Dock icon instead.
+Registers the Stop shortcut with `globalShortcut` (`registerStopShortcut`): `Control+Alt+Command+R` on macOS and `Control+Alt+Shift+R` on Windows, which `platform.ts` exports as `STOP_SHORTCUT_ACCELERATOR` (Windows has no Command key, and its Windows key is reserved). It returns `false` when another app already owns the key; the recorder then reports `shortcutOk: false` and the UI says to stop with the Dock icon instead.
 
 ## Tests
 
@@ -274,7 +278,7 @@ Registers `Control+Alt+Command+R` with `globalShortcut` (`registerStopShortcut`)
 | `imageUrl.ts`                   | [`tests/imageUrl.test.ts`](../../tests/imageUrl.test.ts)                                                 |
 | `thumbnails.ts`                 | [`tests/thumbnails.test.ts`](../../tests/thumbnails.test.ts)                                             |
 
-Not unit-tested, because they call Electron or the OS directly: `index.ts`, `ipc.ts`, `windows.ts`, `menu.ts`, `confirmElectron.ts`, `imageProtocol.ts`, `permissionsElectron.ts`, `screenAccess.ts`, `clickListener.ts`, `captureElectron.ts`, `shortcut.ts`. They are covered by the manual checklist in [plans/V0.2.0_PLAN.md](../../plans/V0.2.0_PLAN.md#5-testing).
+Not unit-tested, because they call Electron or the OS directly: `index.ts`, `ipc.ts`, `windows.ts`, `menu.ts`, `confirmElectron.ts`, `imageProtocol.ts`, `permissionsElectron.ts`, `screenAccess.mac.ts`, `clickListener.ts`, `captureElectron.ts`, `shortcut.ts`, `tray.windows.ts`. They are covered by the manual checklist in [plans/V0.2.0_PLAN.md](../../plans/V0.2.0_PLAN.md#5-testing).
 
 ## Debugging
 
@@ -284,7 +288,7 @@ Launch through `open` so macOS attributes permissions to the app and not to your
 open -n --env TUTO_DEBUG=1 --stdout /tmp/tuto.log --stderr /tmp/tuto.log dist/mac-arm64/tuto-record.app
 ```
 
-With `TUTO_DEBUG=1` the app logs the permission state at launch, the result of the Screen Recording request and one `CAPTURE x,y <files>` line per Capture. Add `--env ELECTRON_ENABLE_LOGGING=1` to also get the windows' console output.
+With `TUTO_DEBUG=1` the app logs the permission state at launch, the result of the Screen Recording request and one `CLICK hook=x,y cursor=x,y dip=x,y` line per Click (the hook's position next to the cursor's, to check Click positions on a scaled Windows display) and one `CAPTURE x,y <files>` line per Capture. Add `--env ELECTRON_ENABLE_LOGGING=1` to also get the windows' console output.
 
 ## Adding something
 

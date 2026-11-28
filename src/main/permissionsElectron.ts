@@ -1,6 +1,6 @@
 import { desktopCapturer, screen, shell, systemPreferences } from 'electron'
 import { createPermissionService, type PermissionService } from './permissions'
-import { requestScreenCaptureAccess } from './screenAccess'
+import { requestScreenCaptureAccess } from './screenAccess.mac'
 import { IS_MAC } from './platform'
 
 const debug = (msg: string): void => {
@@ -30,7 +30,7 @@ export function createElectronPermissionService(): PermissionService {
     getScreenStatus: () => (IS_MAC ? systemPreferences.getMediaAccessStatus('screen') : 'granted'),
     requestScreenCapture: async () => {
       try {
-        debug(`PROBE CGRequestScreenCaptureAccess -> ${requestScreenCaptureAccess()}`)
+        debug(`PROBE CGRequestScreenCaptureAccess -> ${await requestScreenCaptureAccess()}`)
       } catch (err) {
         debug(`PROBE CGRequestScreenCaptureAccess failed: ${String(err)}`)
         // Last resort: on older macOS versions this call shows the prompt itself.
