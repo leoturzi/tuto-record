@@ -20,3 +20,4 @@ A folder is classified in this order:
 - v0.2 data needs no migration: its Tutorials hold images or nothing, and have no tag.
 - Moving a Group, in Finder or in the app, keeps its tag because the file moves with the folder.
 - Deleting `.tuto-group` from an empty Group turns it back into an empty Tutorial. That is acceptable; it is a hidden file.
+- **On Windows the file is not hidden.** A name starting with a dot is hidden on macOS only, so `.tuto-group` shows in File Explorer and a user may delete it (v0.4.0). Accepted: the project README says what the file is, and the consequence of deleting it is the one above. Setting the Windows hidden attribute was left out of v0.4.0.
