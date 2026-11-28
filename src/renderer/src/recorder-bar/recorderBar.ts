@@ -1,21 +1,27 @@
+import type { PlatformLabels } from '../../../shared/ipc'
 import { $, setText } from '../ui/dom'
 import type { RecorderAction, RecorderView } from './recorderView'
 
 export interface RecorderBarHandlers {
   act(action: RecorderAction['action']): void
-  openInFinder(): void
+  /** The Show folder button (Open in Finder, Show in File Explorer) was pressed. */
+  showFolder(): void
 }
 
 export interface RecorderBar {
-  /** `hasTutorial` shows Open in Finder. */
+  /** `hasTutorial` shows the Show folder button. */
   render(view: RecorderView, hasTutorial: boolean): void
 }
 
 /**
  * The recording controls: Record again / Stop in the header, Start recording in the empty
- * Tutorial's middle, Open in Finder, and the recorder's summary, error and shortcut warning.
+ * Tutorial's middle, the Show folder button, and the recorder's summary, error and shortcut
+ * warning. The Show folder button's text comes from `labels`.
  */
-export function createRecorderBar(handlers: RecorderBarHandlers): RecorderBar {
+export function createRecorderBar(
+  handlers: RecorderBarHandlers,
+  labels: PlatformLabels
+): RecorderBar {
   const headerButton = $<HTMLButtonElement>('#header-action')
   const startButton = $<HTMLButtonElement>('#start')
   const openButton = $<HTMLButtonElement>('#open-tutorial')
@@ -29,7 +35,8 @@ export function createRecorderBar(handlers: RecorderBarHandlers): RecorderBar {
       if (action) handlers.act(action)
     })
   }
-  openButton.addEventListener('click', () => handlers.openInFinder())
+  openButton.textContent = labels.showFolder
+  openButton.addEventListener('click', () => handlers.showFolder())
 
   function place(button: HTMLButtonElement, primary: RecorderAction | null, where: string): void {
     const here = primary !== null && primary.placement === where

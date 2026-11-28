@@ -1,3 +1,5 @@
+import type { PlatformLabels } from '../shared/ipc'
+
 /**
  * The only place in the app that reads `process.platform`. Everywhere else, check `IS_MAC` or
  * `IS_WINDOWS` by name, never "not macOS" to mean Windows, and say in a comment what each
@@ -17,3 +19,30 @@ export const IS_WINDOWS = process.platform === 'win32'
 export const STOP_SHORTCUT_ACCELERATOR = IS_WINDOWS
   ? 'Control+Alt+Shift+R'
   : 'Control+Alt+Command+R'
+
+/**
+ * The words the UI uses for operating-system things. The platform is an argument so tests can
+ * check both sets. macOS: Finder, Trash, the Dock, ⌘. Windows: File Explorer, Recycle Bin, the
+ * tray, Ctrl. (`stopShortcut` must name the same keys as `STOP_SHORTCUT_ACCELERATOR`.)
+ */
+export function labelsFor(platform: 'mac' | 'windows'): PlatformLabels {
+  if (platform === 'windows') {
+    return {
+      showFolder: 'Show in File Explorer',
+      trashName: 'Recycle Bin',
+      stopIcon: 'tray icon',
+      stopShortcut: 'Ctrl+Alt+Shift+R',
+      settingsShortcut: 'Ctrl+,'
+    }
+  }
+  return {
+    showFolder: 'Open in Finder',
+    trashName: 'Trash',
+    stopIcon: 'Dock icon',
+    stopShortcut: '⌃⌥⌘R',
+    settingsShortcut: '⌘,'
+  }
+}
+
+/** The labels for the platform the app is running on (macOS's elsewhere, like the shortcut). */
+export const PLATFORM_LABELS = labelsFor(IS_WINDOWS ? 'windows' : 'mac')

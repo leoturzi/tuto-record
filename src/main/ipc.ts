@@ -3,6 +3,7 @@ import { IPC, type ImageItem, type ItemKind } from '../shared/ipc'
 import { isItemPath, type ItemPath } from '../shared/paths'
 import { imageUrl } from './imageUrl'
 import { showCreateActions, showRowActions } from './menu'
+import { PLATFORM_LABELS } from './platform'
 import { isPermissionKind, type PermissionService } from './permissions'
 import type { ProjectsService } from './projects'
 import type { Recorder } from './recorder'
@@ -50,6 +51,7 @@ const last = (path: ItemPath): string => path[path.length - 1]
 
 export function registerIpc(services: IpcServices): void {
   const { permissions, settings, projects, recorder, tutorialRecording, confirm } = services
+  const { trashName } = PLATFORM_LABELS
 
   ipcMain.handle(IPC.permissionsGet, () => permissions.getStatus())
 
@@ -62,6 +64,8 @@ export function registerIpc(services: IpcServices): void {
     app.relaunch()
     app.exit(0)
   })
+
+  ipcMain.handle(IPC.appLabels, () => PLATFORM_LABELS)
 
   // Settings
 
@@ -102,7 +106,7 @@ export function registerIpc(services: IpcServices): void {
     if (error) throw new Error(error)
   })
 
-  ipcMain.handle(IPC.tutorialOpenInFinder, async (_event, path: unknown) => {
+  ipcMain.handle(IPC.tutorialShowFolder, async (_event, path: unknown) => {
     const error = await shell.openPath(await projects.tutorialPath(itemPath(path)))
     if (error) throw new Error(error)
   })
@@ -155,10 +159,10 @@ export function registerIpc(services: IpcServices): void {
     const what = item.length === 1 ? 'Project' : isTutorial ? 'Tutorial' : 'Group'
     const ok = await confirm({
       message: isTutorial
-        ? `Move the Tutorial "${last(item)}" and its screenshots to the Trash?`
-        : `Move the ${what} "${last(item)}" and its ${plural(tutorials, 'Tutorial')} to the Trash?`,
-      detail: 'You can get it back from the Trash.',
-      confirmLabel: 'Move to Trash'
+        ? `Move the Tutorial "${last(item)}" and its screenshots to the ${trashName}?`
+        : `Move the ${what} "${last(item)}" and its ${plural(tutorials, 'Tutorial')} to the ${trashName}?`,
+      detail: `You can get it back from the ${trashName}.`,
+      confirmLabel: `Move to ${trashName}`
     })
     if (!ok) return false
     await projects.trash(item)
@@ -199,9 +203,9 @@ export function registerIpc(services: IpcServices): void {
     const tutorial = itemPath(path)
     const name = text(file, 'a file name')
     const ok = await confirm({
-      message: `Move "${name}" to the Trash?`,
-      detail: 'You can get it back from the Trash.',
-      confirmLabel: 'Move to Trash'
+      message: `Move "${name}" to the ${trashName}?`,
+      detail: `You can get it back from the ${trashName}.`,
+      confirmLabel: `Move to ${trashName}`
     })
     if (!ok) return false
     await projects.trashImage(tutorial, name)

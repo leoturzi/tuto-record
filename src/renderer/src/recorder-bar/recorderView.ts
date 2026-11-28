@@ -1,4 +1,4 @@
-import type { RecorderStatus } from '../../../shared/ipc'
+import type { PlatformLabels, RecorderStatus } from '../../../shared/ipc'
 
 /** What the selected Tutorial holds, as far as recording is concerned. */
 export type TutorialState = 'none' | 'empty' | 'has-images'
@@ -19,8 +19,6 @@ export interface RecorderView {
   shortcutWarning: string | null
 }
 
-export const SHORTCUT_LABEL = '⌃⌥⌘R'
-
 function captures(count: number): string {
   return count === 1 ? '1 capture' : `${count} captures`
 }
@@ -28,15 +26,17 @@ function captures(count: number): string {
 /**
  * `ready` is true when permissions are granted, the Projects folder is usable and a Tutorial is
  * selected. Start is offered only for an empty Tutorial, Record again only for one with images.
+ * `labels` name the Stop shortcut and the stop icon of this platform.
  */
 export function buildRecorderView(
   status: RecorderStatus,
   ready: boolean,
-  tutorial: TutorialState
+  tutorial: TutorialState,
+  labels: PlatformLabels
 ): RecorderView {
   const shortcutWarning = status.shortcutOk
     ? null
-    : `The shortcut ${SHORTCUT_LABEL} is already used by another app. Stop a Recording by clicking the Dock icon.`
+    : `The shortcut ${labels.stopShortcut} is already used by another app. Stop a Recording by clicking the ${labels.stopIcon}.`
 
   const kind = tutorial === 'has-images' ? 'record-again' : 'start'
   const placement = kind === 'start' ? 'empty-state' : 'header'
